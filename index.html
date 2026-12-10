@@ -1,0 +1,2796 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>한화생명금융서비스 모바일 명함 제작기</title>
+  <!-- Pretendard 웹폰트 (오프라인 시 시스템 폰트 자동 폴백) -->
+  <link rel="stylesheet" as="style" crossorigin href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.min.css">
+  <style>
+    /* =========================================================
+       1. 기본 리셋 및 전역 디자인 토큰
+    ========================================================= */
+    *, *::before, *::after {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    html, body {
+      width: 100%;
+      min-height: 100vh;
+      font-family: 'Pretendard', 'Apple SD Gothic Neo', 'Malgun Gothic', -apple-system, BlinkMacSystemFont, sans-serif;
+      background-color: #F3F4F6;
+      color: #111827;
+      line-height: 1.5;
+      -webkit-font-smoothing: antialiased;
+      overflow-x: hidden;
+    }
+
+    button, input {
+      font-family: inherit;
+    }
+
+    a {
+      color: inherit;
+      text-decoration: none;
+    }
+
+    .hidden {
+      display: none !important;
+    }
+
+    /* =========================================================
+       2. 반응형 2컬럼 레이아웃 (상단 헤더 바 없음)
+    ========================================================= */
+    .app-container {
+      width: 100%;
+      max-width: 1080px;
+      margin: 0 auto;
+      padding: 20px 16px 56px;
+    }
+
+    .main-grid {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 24px;
+      align-items: start;
+    }
+
+    @media (min-width: 900px) {
+      .app-container {
+        padding: 36px 24px 64px;
+      }
+      .main-grid {
+        grid-template-columns: minmax(0, 1.08fr) minmax(0, 0.92fr);
+        gap: 36px;
+      }
+    }
+
+    /* 공유 링크 뷰어 모드 (?d=...) */
+    .main-grid.viewer-mode {
+      grid-template-columns: 1fr !important;
+      max-width: 400px;
+      margin: 12px auto 0;
+    }
+
+    /* =========================================================
+       3. 좌측 편집 패널
+    ========================================================= */
+    .editor-col {
+      display: flex;
+      flex-direction: column;
+      gap: 18px;
+    }
+
+    .panel {
+      background: #FFFFFF;
+      border-radius: 20px;
+      padding: 20px;
+      border: 1px solid #E5E7EB;
+      box-shadow: 0 2px 12px rgba(17, 24, 39, 0.04);
+    }
+
+    .panel-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 14px;
+      gap: 8px;
+    }
+
+    .panel-title {
+      font-size: 14.5px;
+      font-weight: 700;
+      color: #111827;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .panel-title::before {
+      content: '';
+      display: inline-block;
+      width: 4px;
+      height: 15px;
+      border-radius: 999px;
+      background: #F37321;
+    }
+
+    .divider {
+      height: 1px;
+      background: #F1F5F9;
+      margin: 18px 0;
+    }
+
+    /* 7개 입력 폼 */
+    .form-grid {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .form-row-2 {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 12px;
+    }
+
+    @media (min-width: 520px) {
+      .form-row-2 {
+        grid-template-columns: 1fr 1fr;
+      }
+    }
+
+    .field {
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+    }
+
+    .field label {
+      font-size: 12.5px;
+      font-weight: 600;
+      color: #374151;
+    }
+
+    .field input {
+      width: 100%;
+      padding: 11px 13px;
+      border-radius: 11px;
+      border: 1.5px solid #E5E7EB;
+      background: #FFFFFF;
+      font-size: 14px;
+      color: #111827;
+      transition: border-color 0.15s ease, box-shadow 0.15s ease;
+    }
+
+    .field input:focus {
+      outline: none;
+      border-color: #F37321;
+      box-shadow: 0 0 0 3px rgba(243, 115, 33, 0.15);
+    }
+
+    .field-hint {
+      font-size: 11px;
+      color: #9CA3AF;
+    }
+
+    /* 4종 오렌지 그라데이션 테마 버튼 (34px 스와치 + 체크 배지) */
+    .theme-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 10px;
+    }
+
+    @media (min-width: 520px) {
+      .theme-grid {
+        grid-template-columns: repeat(4, 1fr);
+      }
+    }
+
+    .theme-btn {
+      position: relative;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 8px;
+      padding: 8px 8px 10px;
+      border-radius: 14px;
+      border: 2px solid #E5E7EB;
+      background: #FFFFFF;
+      cursor: pointer;
+      transition: border-color 0.15s ease, background-color 0.15s ease, transform 0.1s ease, box-shadow 0.15s ease;
+    }
+
+    .theme-btn:hover {
+      border-color: #D1D5DB;
+      background: #FAFAFA;
+    }
+
+    .theme-btn:active {
+      transform: scale(0.98);
+    }
+
+    .theme-btn.active {
+      border-color: #F37321;
+      background: #FFF7F2;
+      box-shadow: 0 0 0 3px rgba(243, 115, 33, 0.16);
+    }
+
+    .theme-swatch {
+      position: relative;
+      width: 100%;
+      height: 34px;
+      border-radius: 9px;
+      box-shadow: inset 0 1px 2px rgba(255, 255, 255, 0.35), 0 2px 6px rgba(0, 0, 0, 0.10);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .theme-check {
+      width: 20px;
+      height: 20px;
+      border-radius: 50%;
+      background: rgba(255, 255, 255, 0.96);
+      color: #F37321;
+      display: none;
+      align-items: center;
+      justify-content: center;
+      box-shadow: 0 2px 6px rgba(0, 0, 0, 0.22);
+    }
+
+    .theme-btn.active .theme-check {
+      display: flex;
+    }
+
+    .theme-label {
+      font-size: 12px;
+      font-weight: 600;
+      color: #4B5563;
+      white-space: nowrap;
+    }
+
+    .theme-btn.active .theme-label {
+      color: #C2410C;
+      font-weight: 700;
+    }
+
+    /* 3종 옵션 버튼 (로고 / 워터마크 / 가독성) */
+    .option-grid-3 {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+    }
+
+    .visual-btn {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 7px;
+      padding: 10px 6px;
+      border-radius: 13px;
+      border: 2px solid #E5E7EB;
+      background: #FFFFFF;
+      cursor: pointer;
+      transition: border-color 0.15s ease, background-color 0.15s ease, transform 0.1s ease;
+    }
+
+    .visual-btn:hover {
+      border-color: #D1D5DB;
+      background: #FAFAFA;
+    }
+
+    .visual-btn:active {
+      transform: scale(0.98);
+    }
+
+    .visual-btn.active {
+      border-color: #F37321;
+      background: #FFF7F2;
+      box-shadow: 0 0 0 3px rgba(243, 115, 33, 0.14);
+    }
+
+    .visual-btn-label {
+      font-size: 11.5px;
+      font-weight: 600;
+      color: #4B5563;
+      text-align: center;
+      line-height: 1.25;
+    }
+
+    .visual-btn.active .visual-btn-label {
+      color: #C2410C;
+      font-weight: 700;
+    }
+
+    /* 로고 스타일 미니 미리보기 칩 */
+    .mini-logo-box {
+      width: 66px;
+      height: 28px;
+      border-radius: 7px;
+      background: linear-gradient(145deg, #FF9447 0%, #F37321 52%, #C9490B 100%);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      overflow: hidden;
+      border: 1px solid rgba(0, 0, 0, 0.08);
+    }
+
+    .mini-badge-pill {
+      padding: 2px 5px;
+      border-radius: 4px;
+      background: #FFFFFF;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 3px;
+      box-shadow: 0 1px 3px rgba(0, 0, 0, 0.12);
+    }
+
+    .mini-twotone {
+      flex-direction: column;
+      justify-content: flex-start;
+    }
+
+    .mini-twotone-top {
+      width: 100%;
+      height: 13px;
+      background: #FFFFFF;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 3px;
+    }
+
+    .mini-white-row {
+      display: flex;
+      align-items: center;
+      gap: 3px;
+    }
+
+    .mini-tri-slot {
+      width: 12px;
+      height: 11px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+
+    .mini-tri-slot svg {
+      width: 100%;
+      height: 100%;
+      display: block;
+    }
+
+    .mini-bar-d {
+      width: 22px;
+      height: 3px;
+      border-radius: 2px;
+      background: #1F2937;
+    }
+
+    .mini-bar-w {
+      width: 24px;
+      height: 3px;
+      border-radius: 2px;
+      background: rgba(255, 255, 255, 0.94);
+    }
+
+    /* 가독성 스타일 미니 칩 */
+    .mini-style-chip {
+      width: 58px;
+      height: 24px;
+      border-radius: 7px;
+      display: flex;
+      align-items: center;
+      padding: 0 7px;
+      gap: 5px;
+    }
+
+    .mini-chip-white {
+      background: #FFFFFF;
+      border: 1px solid #D1D5DB;
+    }
+
+    .mini-chip-dark {
+      background: rgba(20, 16, 14, 0.78);
+      border: 1px solid rgba(255, 255, 255, 0.18);
+    }
+
+    .mini-chip-orange {
+      background: linear-gradient(145deg, #FF9447, #DF5916);
+      border: 1px solid rgba(255, 255, 255, 0.42);
+    }
+
+    /* 커스텀 로고 업로드 접이식 패널 */
+    details.custom-logo-details {
+      margin-top: 14px;
+      padding-top: 14px;
+      border-top: 1px solid #F1F5F9;
+    }
+
+    details.custom-logo-details summary {
+      list-style: none;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 12.5px;
+      font-weight: 600;
+      color: #4B5563;
+      user-select: none;
+    }
+
+    details.custom-logo-details summary::-webkit-details-marker {
+      display: none;
+    }
+
+    details.custom-logo-details summary:hover {
+      color: #F37321;
+    }
+
+    .upload-panel {
+      margin-top: 12px;
+      padding: 14px;
+      background: #F9FAFB;
+      border: 1px solid #E5E7EB;
+      border-radius: 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .upload-trigger {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      padding: 10px 12px;
+      border-radius: 10px;
+      border: 1.5px dashed #D1D5DB;
+      background: #FFFFFF;
+      font-size: 12.5px;
+      font-weight: 600;
+      color: #4B5563;
+      cursor: pointer;
+    }
+
+    .upload-trigger:hover {
+      border-color: #F37321;
+      color: #C2410C;
+      background: #FFF7F2;
+    }
+
+    .slider-row {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-size: 12px;
+      font-weight: 600;
+      color: #374151;
+    }
+
+    .slider-row input[type="range"] {
+      flex: 1;
+      accent-color: #F37321;
+      cursor: pointer;
+    }
+
+    .check-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 12px;
+      color: #374151;
+    }
+
+    .check-label {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    .check-label input[type="checkbox"] {
+      width: 16px;
+      height: 16px;
+      accent-color: #F37321;
+      cursor: pointer;
+    }
+
+    .text-btn {
+      background: none;
+      border: none;
+      font-size: 12px;
+      font-weight: 600;
+      color: #6B7280;
+      cursor: pointer;
+      padding: 4px 8px;
+      border-radius: 6px;
+    }
+
+    .text-btn:hover {
+      color: #F37321;
+      background: #FFF7F2;
+    }
+
+    /* =========================================================
+       4. 우측 실시간 명함 미리보기
+    ========================================================= */
+    .preview-col {
+      width: 100%;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+    }
+
+    @media (min-width: 900px) {
+      .preview-col.sticky-desktop {
+        position: sticky;
+        top: 28px;
+      }
+    }
+
+    .card-stage {
+      width: 100%;
+      max-width: 375px;
+      margin: 0 auto;
+    }
+
+    /* 명함 카드 본체 */
+    .biz-card {
+      position: relative;
+      width: 100%;
+      border-radius: 26px;
+      overflow: hidden;
+      background: linear-gradient(145deg, #FF9447 0%, #F37321 52%, #C9490B 100%);
+      box-shadow: 0 22px 48px rgba(154, 52, 18, 0.24), 0 4px 14px rgba(0, 0, 0, 0.08);
+    }
+
+    .card-glow {
+      position: absolute;
+      inset: 0;
+      z-index: 0;
+      pointer-events: none;
+      background:
+        radial-gradient(circle at 14% 12%, rgba(255, 255, 255, 0.22) 0%, transparent 46%),
+        radial-gradient(circle at 86% 86%, rgba(255, 224, 180, 0.14) 0%, transparent 48%);
+    }
+
+    /* 바탕 한화 트라이서클 워터마크 */
+    .card-watermark-layer {
+      position: absolute;
+      inset: 0;
+      z-index: 0;
+      pointer-events: none;
+      overflow: hidden;
+    }
+
+    .wm-main {
+      position: absolute;
+      top: 42px;
+      right: -42px;
+      width: 220px;
+      height: 206px;
+      opacity: 0.14;
+      transition: opacity 0.2s ease, top 0.2s ease;
+    }
+
+    .wm-sub {
+      position: absolute;
+      bottom: -36px;
+      left: -36px;
+      width: 145px;
+      height: 136px;
+      opacity: 0.08;
+      transition: opacity 0.2s ease;
+    }
+
+    .card-watermark-layer.is-twotone .wm-main {
+      top: 108px;
+    }
+
+    .wm-main svg,
+    .wm-sub svg {
+      width: 100%;
+      height: 100%;
+      display: block;
+    }
+
+    /* 상단 로고 영역 */
+    .card-logo-area {
+      position: relative;
+      z-index: 2;
+      padding: 22px 24px 6px;
+    }
+
+    .card-logo-area.mode-twotone {
+      background: #FFFFFF;
+      padding: 20px 24px 18px;
+      border-bottom: 1.5px solid rgba(243, 115, 33, 0.20);
+      box-shadow: 0 2px 10px rgba(0, 0, 0, 0.05);
+    }
+
+    .card-logo-wrap {
+      display: inline-flex;
+      align-items: center;
+    }
+
+    .card-logo-wrap.mode-badge {
+      background: #FFFFFF;
+      padding: 9px 16px;
+      border-radius: 14px;
+      box-shadow: 0 6px 18px rgba(124, 45, 18, 0.16);
+    }
+
+    .logo-default-group {
+      display: inline-flex;
+      align-items: center;
+      gap: 9px;
+    }
+
+    .logo-symbol-slot {
+      width: 34px;
+      height: 32px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+
+    .logo-symbol-slot svg {
+      width: 100%;
+      height: 100%;
+      display: block;
+    }
+
+    .logo-text {
+      font-size: 17.5px;
+      font-weight: 700;
+      letter-spacing: -0.04em;
+      color: #1F2937;
+      white-space: nowrap;
+      line-height: 1;
+    }
+
+    .logo-text.is-white {
+      color: #FFFFFF;
+    }
+
+    .custom-logo-img {
+      display: block;
+      width: auto;
+      max-width: 230px;
+      object-fit: contain;
+    }
+
+    .custom-logo-img.invert-white {
+      filter: brightness(0) invert(1);
+    }
+
+    /* 명함 본문 */
+    .card-body {
+      position: relative;
+      z-index: 2;
+      padding: 18px 24px 26px;
+    }
+
+    .identity-block {
+      margin-bottom: 20px;
+    }
+
+    .role-badge {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      padding: 5px 13px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.22);
+      border: 1px solid rgba(255, 255, 255, 0.42);
+      color: #FFFFFF;
+      font-size: 12px;
+      font-weight: 700;
+      line-height: 1.1;
+      margin-bottom: 11px;
+    }
+
+    .person-name {
+      font-size: 32px;
+      font-weight: 800;
+      color: #FFFFFF;
+      letter-spacing: -0.02em;
+      line-height: 1.2;
+      word-break: break-word;
+      text-shadow: 0 2px 8px rgba(120, 30, 0, 0.16);
+    }
+
+    .person-eng {
+      font-size: 15px;
+      font-weight: 500;
+      color: rgba(255, 255, 255, 0.90);
+      margin-top: 4px;
+      line-height: 1.35;
+      word-break: break-word;
+    }
+
+    /* 연락처 가독성 카드 (3종: white / dark / orange) */
+    .contact-panel {
+      border-radius: 18px;
+      padding: 4px 16px;
+      transition: background-color 0.2s ease, border-color 0.2s ease;
+    }
+
+    .contact-panel.style-white {
+      background: #FFFFFF;
+      border: 1px solid #FFFFFF;
+      box-shadow: 0 10px 26px rgba(124, 45, 18, 0.15);
+    }
+
+    .contact-panel.style-dark {
+      background: rgba(20, 16, 14, 0.42);
+      border: 1px solid rgba(255, 255, 255, 0.18);
+      backdrop-filter: blur(10px);
+      -webkit-backdrop-filter: blur(10px);
+      box-shadow: 0 10px 26px rgba(0, 0, 0, 0.20);
+    }
+
+    .contact-panel.style-orange {
+      background: rgba(255, 255, 255, 0.16);
+      border: 1px solid rgba(255, 255, 255, 0.36);
+      backdrop-filter: blur(10px);
+      -webkit-backdrop-filter: blur(10px);
+      box-shadow: 0 10px 24px rgba(124, 45, 18, 0.14);
+    }
+
+    .contact-row {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      padding: 12px 0;
+      cursor: pointer;
+    }
+
+    .contact-row.top-align {
+      align-items: flex-start;
+    }
+
+    .contact-row + .contact-row {
+      border-top: 1px solid #F3F4F6;
+    }
+
+    .contact-panel.style-dark .contact-row + .contact-row {
+      border-top-color: rgba(255, 255, 255, 0.12);
+    }
+
+    .contact-panel.style-orange .contact-row + .contact-row {
+      border-top-color: rgba(255, 255, 255, 0.24);
+    }
+
+    .icon-badge {
+      width: 36px;
+      height: 36px;
+      border-radius: 50%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+
+    .contact-panel.style-white .icon-badge {
+      background: #FFF3EB;
+      color: #F37321;
+    }
+
+    .contact-panel.style-dark .icon-badge {
+      background: rgba(243, 115, 33, 0.24);
+      color: #FF9447;
+    }
+
+    .contact-panel.style-orange .icon-badge {
+      background: rgba(255, 255, 255, 0.22);
+      color: #FFFFFF;
+    }
+
+    .contact-info {
+      min-width: 0;
+      flex: 1;
+    }
+
+    .contact-label {
+      font-size: 10px;
+      font-weight: 700;
+      letter-spacing: 0.07em;
+      text-transform: uppercase;
+      line-height: 1.2;
+    }
+
+    .contact-panel.style-white .contact-label {
+      color: #9CA3AF;
+    }
+
+    .contact-panel.style-dark .contact-label {
+      color: rgba(255, 255, 255, 0.72);
+    }
+
+    .contact-panel.style-orange .contact-label {
+      color: rgba(255, 255, 255, 0.88);
+    }
+
+    .contact-val {
+      font-size: 15.5px;
+      font-weight: 700;
+      line-height: 1.38;
+      margin-top: 2px;
+      word-break: break-word;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .contact-val.val-email {
+      font-size: 14px;
+      font-weight: 600;
+      word-break: break-all;
+    }
+
+    .contact-val.val-addr {
+      font-size: 13.5px;
+      font-weight: 600;
+      line-height: 1.45;
+      word-break: keep-all;
+    }
+
+    .contact-panel.style-white .contact-val {
+      color: #111827;
+    }
+
+    .contact-panel.style-dark .contact-val,
+    .contact-panel.style-orange .contact-val {
+      color: #FFFFFF;
+    }
+
+    .card-tip {
+      text-align: center;
+      font-size: 12px;
+      color: #6B7280;
+      margin-top: 12px;
+    }
+
+    /* 카드 바깥 하단 액션 버튼 4개 (2x2 그리드) */
+    .actions-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+      margin-top: 14px;
+    }
+
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 7px;
+      padding: 13px 12px;
+      border-radius: 13px;
+      font-size: 13.5px;
+      font-weight: 700;
+      border: none;
+      cursor: pointer;
+      transition: transform 0.1s ease, background-color 0.15s ease, opacity 0.15s ease;
+    }
+
+    .btn:active {
+      transform: scale(0.98);
+    }
+
+    .btn:disabled {
+      opacity: 0.65;
+      cursor: wait;
+    }
+
+    .btn-orange {
+      background: #F37321;
+      color: #FFFFFF;
+      box-shadow: 0 6px 16px rgba(243, 115, 33, 0.26);
+    }
+
+    .btn-orange:hover {
+      background: #D9530F;
+    }
+
+    .btn-dark {
+      background: #1E293B;
+      color: #FFFFFF;
+    }
+
+    .btn-dark:hover {
+      background: #0F172A;
+    }
+
+    .btn-white {
+      background: #FFFFFF;
+      color: #1F2937;
+      border: 1.5px solid #E5E7EB;
+    }
+
+    .btn-white:hover {
+      background: #F9FAFB;
+      border-color: #D1D5DB;
+    }
+
+    .viewer-make-wrap {
+      margin-top: 16px;
+      text-align: center;
+    }
+
+    .viewer-make-btn {
+      padding: 9px 18px;
+      border-radius: 999px;
+      background: #E5E7EB;
+      color: #374151;
+      font-size: 12.5px;
+      font-weight: 600;
+      border: none;
+      cursor: pointer;
+    }
+
+    .viewer-make-btn:hover {
+      background: #D1D5DB;
+      color: #111827;
+    }
+
+    /* =========================================================
+       5. 토스트 알림 & 이미지 저장 미리보기 모달
+    ========================================================= */
+    .toast {
+      position: fixed;
+      bottom: 24px;
+      left: 50%;
+      transform: translateX(-50%);
+      z-index: 1000;
+      background: rgba(17, 24, 39, 0.94);
+      color: #FFFFFF;
+      padding: 12px 20px;
+      border-radius: 999px;
+      font-size: 13.5px;
+      font-weight: 600;
+      box-shadow: 0 12px 28px rgba(0, 0, 0, 0.25);
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      max-width: 92vw;
+      white-space: nowrap;
+    }
+
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      z-index: 900;
+      background: rgba(0, 0, 0, 0.72);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+    }
+
+    .modal-box {
+      background: #FFFFFF;
+      border-radius: 22px;
+      width: 100%;
+      max-width: 400px;
+      max-height: 92vh;
+      padding: 20px;
+      display: flex;
+      flex-direction: column;
+      box-shadow: 0 24px 52px rgba(0, 0, 0, 0.3);
+    }
+
+    .modal-header {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 12px;
+      margin-bottom: 12px;
+    }
+
+    .modal-title {
+      font-size: 15.5px;
+      font-weight: 700;
+      color: #111827;
+    }
+
+    .modal-hint {
+      font-size: 12px;
+      color: #6B7280;
+      margin-top: 3px;
+    }
+
+    .modal-close-icon {
+      width: 32px;
+      height: 32px;
+      border-radius: 10px;
+      border: none;
+      background: #F3F4F6;
+      color: #4B5563;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+
+    .modal-close-icon:hover {
+      background: #E5E7EB;
+      color: #111827;
+    }
+
+    .modal-img-wrap {
+      flex: 1;
+      overflow-y: auto;
+      background: #F3F4F6;
+      border: 1px solid #E5E7EB;
+      border-radius: 15px;
+      padding: 12px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .modal-img-wrap img {
+      width: 100%;
+      max-width: 300px;
+      height: auto;
+      border-radius: 12px;
+      box-shadow: 0 8px 20px rgba(0, 0, 0, 0.12);
+    }
+
+    .modal-actions {
+      display: flex;
+      gap: 10px;
+      margin-top: 14px;
+    }
+
+    .modal-actions .btn {
+      flex: 1;
+    }
+  </style>
+</head>
+<body>
+
+  <!-- 토스트 알림 -->
+  <div id="toast" class="toast hidden" role="status" aria-live="polite">
+    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#F37321" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round">
+      <polyline points="20 6 9 17 4 12"></polyline>
+    </svg>
+    <span id="toastText">알림</span>
+  </div>
+
+  <!-- 고해상도 저장 이미지 미리보기 모달 -->
+  <div id="exportModal" class="modal-backdrop hidden">
+    <div class="modal-box">
+      <div class="modal-header">
+        <div>
+          <div id="modalTitle" class="modal-title">명함 이미지 생성 완료</div>
+          <div class="modal-hint">이미지를 길게 누르면 스마트폰 갤러리에 바로 저장할 수 있습니다.</div>
+        </div>
+        <button id="modalCloseTop" type="button" class="modal-close-icon" aria-label="닫기">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <line x1="18" y1="6" x2="6" y2="18"></line>
+            <line x1="6" y1="6" x2="18" y2="18"></line>
+          </svg>
+        </button>
+      </div>
+      <div class="modal-img-wrap">
+        <img id="modalImg" src="" alt="생성된 모바일 명함">
+      </div>
+      <div class="modal-actions">
+        <a id="modalDownloadLink" href="#" download="김한화_한화생명금융서비스_명함.jpg" class="btn btn-orange">다시 다운로드</a>
+        <button id="modalCloseBottom" type="button" class="btn btn-white">닫기</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 메인 작업 공간 (상단 헤더 없이 바로 시작) -->
+  <main class="app-container">
+    <div id="mainGrid" class="main-grid">
+
+      <!-- 좌측: 기본 정보 입력 + 디자인 설정 -->
+      <section id="editorCol" class="editor-col">
+
+        <!-- 1. 기본 정보 입력 패널 (7개 항목) -->
+        <div class="panel">
+          <div class="panel-header">
+            <h2 class="panel-title">기본 정보 입력</h2>
+            <button id="btnResetAll" type="button" class="text-btn">초기화</button>
+          </div>
+          <div class="form-grid">
+            <div class="form-row-2">
+              <div class="field">
+                <label for="inputName">1. 이름</label>
+                <input id="inputName" type="text" value="김한화" placeholder="김한화" maxlength="20">
+              </div>
+              <div class="field">
+                <label for="inputEngName">2. 영문명</label>
+                <input id="inputEngName" type="text" value="Kim Han-Hwa" placeholder="Kim Han-Hwa" maxlength="40">
+              </div>
+            </div>
+
+            <div class="form-row-2">
+              <div class="field">
+                <label for="inputTitle">3. 직책</label>
+                <input id="inputTitle" type="text" value="FP / 팀장" placeholder="FP / 팀장" maxlength="30">
+              </div>
+              <div class="field">
+                <label for="inputPhone">4. 연락처</label>
+                <input id="inputPhone" type="text" value="010-1234-5678" placeholder="010-1234-5678" maxlength="24">
+                <span class="field-hint">하이픈(-)을 직접 자유롭게 입력하세요.</span>
+              </div>
+            </div>
+
+            <div class="form-row-2">
+              <div class="field">
+                <label for="inputFax">5. 모바일팩스</label>
+                <input id="inputFax" type="text" value="0504-123-4567" placeholder="0504-123-4567" maxlength="24">
+                <span class="field-hint">가운데 3자리/4자리 등 '-' 직접 입력</span>
+              </div>
+              <div class="field">
+                <label for="inputEmail">6. 이메일</label>
+                <input id="inputEmail" type="email" value="hanwha@hanwhalife.com" placeholder="hanwha@hanwhalife.com" maxlength="70">
+              </div>
+            </div>
+
+            <div class="field">
+              <label for="inputAddress">7. 회사주소</label>
+              <input id="inputAddress" type="text" value="서울특별시 영등포구 63로 50, 63한화생명빌딩" placeholder="서울특별시 영등포구 63로 50, 63한화생명빌딩" maxlength="120">
+            </div>
+          </div>
+        </div>
+
+        <!-- 2. 디자인 설정 패널 -->
+        <div class="panel">
+          <!-- 테마 색상 선택 (4종 오렌지 그라데이션 34px 스와치) -->
+          <div class="panel-header">
+            <h2 class="panel-title">테마 색상 선택</h2>
+          </div>
+          <div class="theme-grid" id="themeGroup">
+            <button type="button" class="theme-btn active" data-theme="sunset">
+              <span class="theme-swatch" style="background: linear-gradient(145deg, #FF9E4F 0%, #F37321 48%, #D94E0F 100%);">
+                <span class="theme-check">
+                  <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"></polyline></svg>
+                </span>
+              </span>
+              <span class="theme-label">선셋 오렌지</span>
+            </button>
+            <button type="button" class="theme-btn" data-theme="amber">
+              <span class="theme-swatch" style="background: linear-gradient(145deg, #FFB35C 0%, #F37321 45%, #B83B08 100%);">
+                <span class="theme-check">
+                  <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"></polyline></svg>
+                </span>
+              </span>
+              <span class="theme-label">웜 엠버</span>
+            </button>
+            <button type="button" class="theme-btn" data-theme="copper">
+              <span class="theme-swatch" style="background: linear-gradient(145deg, #F37321 0%, #C7470E 52%, #5C1F0A 100%);">
+                <span class="theme-check">
+                  <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"></polyline></svg>
+                </span>
+              </span>
+              <span class="theme-label">다크 코퍼</span>
+            </button>
+            <button type="button" class="theme-btn" data-theme="peach">
+              <span class="theme-swatch" style="background: linear-gradient(145deg, #FFC285 0%, #FF8C42 46%, #E55B13 100%);">
+                <span class="theme-check">
+                  <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"></polyline></svg>
+                </span>
+              </span>
+              <span class="theme-label">피치 글로우</span>
+            </button>
+          </div>
+
+          <div class="divider"></div>
+
+          <!-- 로고 스타일 선택 (3종 + 인라인 TriCircle 미니 칩) -->
+          <div class="panel-header">
+            <h2 class="panel-title">로고 스타일 선택</h2>
+          </div>
+          <div class="option-grid-3" id="logoGroup">
+            <button type="button" class="visual-btn active" data-logo="badge">
+              <div class="mini-logo-box">
+                <div class="mini-badge-pill">
+                  <span class="mini-tri-slot" data-tri-slot="color">
+                    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 60" fill="none">
+                      <g transform="rotate(-18 32 19)"><path fill="#FAB992" fill-rule="evenodd" d="M32 4 A16 14 0 1 0 32 32 A16 14 0 1 0 32 4 Z M34.5 9.2 A11.5 9.8 0 1 0 34.5 28.8 A11.5 9.8 0 1 0 34.5 9.2 Z"/></g>
+                      <g transform="rotate(18 44 39)"><path fill="#F69256" fill-rule="evenodd" d="M44 24 A16 14 0 1 0 44 52 A16 14 0 1 0 44 24 Z M41.5 29.2 A11.5 9.8 0 1 0 41.5 48.8 A11.5 9.8 0 1 0 41.5 29.2 Z"/></g>
+                      <g transform="rotate(-12 20 39)"><path fill="#F37321" fill-rule="evenodd" d="M20 24 A16 14 0 1 0 20 52 A16 14 0 1 0 20 24 Z M22.5 29.2 A11.5 9.8 0 1 0 22.5 48.8 A11.5 9.8 0 1 0 22.5 29.2 Z"/></g>
+                    </svg>
+                  </span>
+                  <span class="mini-bar-d"></span>
+                </div>
+              </div>
+              <span class="visual-btn-label">공식 컬러 배지</span>
+            </button>
+            <button type="button" class="visual-btn" data-logo="twotone">
+              <div class="mini-logo-box mini-twotone">
+                <div class="mini-twotone-top">
+                  <span class="mini-tri-slot" data-tri-slot="color">
+                    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 60" fill="none">
+                      <g transform="rotate(-18 32 19)"><path fill="#FAB992" fill-rule="evenodd" d="M32 4 A16 14 0 1 0 32 32 A16 14 0 1 0 32 4 Z M34.5 9.2 A11.5 9.8 0 1 0 34.5 28.8 A11.5 9.8 0 1 0 34.5 9.2 Z"/></g>
+                      <g transform="rotate(18 44 39)"><path fill="#F69256" fill-rule="evenodd" d="M44 24 A16 14 0 1 0 44 52 A16 14 0 1 0 44 24 Z M41.5 29.2 A11.5 9.8 0 1 0 41.5 48.8 A11.5 9.8 0 1 0 41.5 29.2 Z"/></g>
+                      <g transform="rotate(-12 20 39)"><path fill="#F37321" fill-rule="evenodd" d="M20 24 A16 14 0 1 0 20 52 A16 14 0 1 0 20 24 Z M22.5 29.2 A11.5 9.8 0 1 0 22.5 48.8 A11.5 9.8 0 1 0 22.5 29.2 Z"/></g>
+                    </svg>
+                  </span>
+                  <span class="mini-bar-d"></span>
+                </div>
+              </div>
+              <span class="visual-btn-label">투톤 프리미엄</span>
+            </button>
+            <button type="button" class="visual-btn" data-logo="reverse">
+              <div class="mini-logo-box">
+                <div class="mini-white-row">
+                  <span class="mini-tri-slot" data-tri-slot="white">
+                    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 60" fill="none">
+                      <g transform="rotate(-18 32 19)"><path fill="#FFFFFF" fill-opacity="0.45" fill-rule="evenodd" d="M32 4 A16 14 0 1 0 32 32 A16 14 0 1 0 32 4 Z M34.5 9.2 A11.5 9.8 0 1 0 34.5 28.8 A11.5 9.8 0 1 0 34.5 9.2 Z"/></g>
+                      <g transform="rotate(18 44 39)"><path fill="#FFFFFF" fill-opacity="0.72" fill-rule="evenodd" d="M44 24 A16 14 0 1 0 44 52 A16 14 0 1 0 44 24 Z M41.5 29.2 A11.5 9.8 0 1 0 41.5 48.8 A11.5 9.8 0 1 0 41.5 29.2 Z"/></g>
+                      <g transform="rotate(-12 20 39)"><path fill="#FFFFFF" fill-opacity="1" fill-rule="evenodd" d="M20 24 A16 14 0 1 0 20 52 A16 14 0 1 0 20 24 Z M22.5 29.2 A11.5 9.8 0 1 0 22.5 48.8 A11.5 9.8 0 1 0 22.5 29.2 Z"/></g>
+                    </svg>
+                  </span>
+                  <span class="mini-bar-w"></span>
+                </div>
+              </div>
+              <span class="visual-btn-label">화이트 리버스</span>
+            </button>
+          </div>
+
+          <!-- 공식 로고 이미지 직접 업로드 (접이식) -->
+          <details class="custom-logo-details">
+            <summary>
+              <span>공식 CI 로고 파일 직접 교체 (선택)</span>
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <polyline points="6 9 12 15 18 9"></polyline>
+              </svg>
+            </summary>
+            <div class="upload-panel">
+              <label class="upload-trigger">
+                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
+                  <polyline points="17 8 12 3 7 8"></polyline>
+                  <line x1="12" y1="3" x2="12" y2="15"></line>
+                </svg>
+                <span id="uploadFileName">PNG / SVG 공식 로고 파일 선택</span>
+                <input id="inputLogoFile" type="file" accept="image/png, image/svg+xml, image/jpeg, image/webp" class="hidden">
+              </label>
+              <div id="customLogoControls" class="hidden" style="display:flex;flex-direction:column;gap:10px;">
+                <div class="slider-row">
+                  <label for="inputLogoHeight">로고 높이 (<span id="logoHeightLabel">30</span>px)</label>
+                  <input id="inputLogoHeight" type="range" min="20" max="44" value="30">
+                </div>
+                <div class="check-row">
+                  <label class="check-label">
+                    <input id="inputLogoInvert" type="checkbox">
+                    <span>화이트 반전</span>
+                  </label>
+                  <button id="btnResetLogo" type="button" class="text-btn" style="color:#F37321;">기본 로고 복원</button>
+                </div>
+              </div>
+            </div>
+          </details>
+
+          <div class="divider"></div>
+
+          <!-- 바탕 워터마크 강도 선택 (3종) -->
+          <div class="panel-header">
+            <h2 class="panel-title">바탕 워터마크 강도</h2>
+          </div>
+          <div class="option-grid-3" id="watermarkGroup">
+            <button type="button" class="visual-btn active" data-watermark="subtle">
+              <span class="visual-btn-label">은은하게</span>
+            </button>
+            <button type="button" class="visual-btn" data-watermark="vivid">
+              <span class="visual-btn-label">선명하게</span>
+            </button>
+            <button type="button" class="visual-btn" data-watermark="off">
+              <span class="visual-btn-label">끄기</span>
+            </button>
+          </div>
+
+          <div class="divider"></div>
+
+          <!-- 연락처 가독성 스타일 선택 (3종 + 미니 칩) -->
+          <div class="panel-header">
+            <h2 class="panel-title">연락처 가독성 스타일</h2>
+          </div>
+          <div class="option-grid-3" id="styleGroup">
+            <button type="button" class="visual-btn active" data-style="white">
+              <div class="mini-style-chip mini-chip-white">
+                <span style="width:8px;height:8px;border-radius:50%;background:#F37321;flex-shrink:0;"></span>
+                <span style="flex:1;height:3px;border-radius:2px;background:#111827;"></span>
+              </div>
+              <span class="visual-btn-label">화이트 클린</span>
+            </button>
+            <button type="button" class="visual-btn" data-style="dark">
+              <div class="mini-style-chip mini-chip-dark">
+                <span style="width:8px;height:8px;border-radius:50%;background:#FF9447;flex-shrink:0;"></span>
+                <span style="flex:1;height:3px;border-radius:2px;background:#FFFFFF;"></span>
+              </div>
+              <span class="visual-btn-label">다크 글래스</span>
+            </button>
+            <button type="button" class="visual-btn" data-style="orange">
+              <div class="mini-style-chip mini-chip-orange">
+                <span style="width:8px;height:8px;border-radius:50%;background:#FFFFFF;flex-shrink:0;"></span>
+                <span style="flex:1;height:3px;border-radius:2px;background:rgba(255,255,255,0.9);"></span>
+              </div>
+              <span class="visual-btn-label">오렌지 글래스</span>
+            </button>
+          </div>
+        </div>
+      </section>
+
+      <!-- 우측: 실시간 명함 미리보기 + 하단 액션 버튼 -->
+      <section id="previewCol" class="preview-col sticky-desktop">
+        <div class="card-stage">
+
+          <!-- 모바일 명함 카드 -->
+          <div id="bizCard" class="biz-card">
+            <div class="card-glow"></div>
+
+            <!-- 바탕 한화 트라이서클 워터마크 (인라인 SVG 직접 내장) -->
+            <div id="watermarkLayer" class="card-watermark-layer">
+              <div id="wmMain" class="wm-main" data-tri-slot="white">
+                <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 60" fill="none">
+                  <g transform="rotate(-18 32 19)"><path fill="#FFFFFF" fill-opacity="0.55" fill-rule="evenodd" d="M32 4 A16 14 0 1 0 32 32 A16 14 0 1 0 32 4 Z M34.5 9.2 A11.5 9.8 0 1 0 34.5 28.8 A11.5 9.8 0 1 0 34.5 9.2 Z"/></g>
+                  <g transform="rotate(18 44 39)"><path fill="#FFFFFF" fill-opacity="0.80" fill-rule="evenodd" d="M44 24 A16 14 0 1 0 44 52 A16 14 0 1 0 44 24 Z M41.5 29.2 A11.5 9.8 0 1 0 41.5 48.8 A11.5 9.8 0 1 0 41.5 29.2 Z"/></g>
+                  <g transform="rotate(-12 20 39)"><path fill="#FFFFFF" fill-opacity="1" fill-rule="evenodd" d="M20 24 A16 14 0 1 0 20 52 A16 14 0 1 0 20 24 Z M22.5 29.2 A11.5 9.8 0 1 0 22.5 48.8 A11.5 9.8 0 1 0 22.5 29.2 Z"/></g>
+                </svg>
+              </div>
+              <div id="wmSub" class="wm-sub" data-tri-slot="white">
+                <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 60" fill="none">
+                  <g transform="rotate(-18 32 19)"><path fill="#FFFFFF" fill-opacity="0.55" fill-rule="evenodd" d="M32 4 A16 14 0 1 0 32 32 A16 14 0 1 0 32 4 Z M34.5 9.2 A11.5 9.8 0 1 0 34.5 28.8 A11.5 9.8 0 1 0 34.5 9.2 Z"/></g>
+                  <g transform="rotate(18 44 39)"><path fill="#FFFFFF" fill-opacity="0.80" fill-rule="evenodd" d="M44 24 A16 14 0 1 0 44 52 A16 14 0 1 0 44 24 Z M41.5 29.2 A11.5 9.8 0 1 0 41.5 48.8 A11.5 9.8 0 1 0 41.5 29.2 Z"/></g>
+                  <g transform="rotate(-12 20 39)"><path fill="#FFFFFF" fill-opacity="1" fill-rule="evenodd" d="M20 24 A16 14 0 1 0 20 52 A16 14 0 1 0 20 24 Z M22.5 29.2 A11.5 9.8 0 1 0 22.5 48.8 A11.5 9.8 0 1 0 22.5 29.2 Z"/></g>
+                </svg>
+              </div>
+            </div>
+
+            <!-- 상단 한화생명금융서비스 로고 영역 (인라인 SVG 컬러/화이트 모두 직접 내장) -->
+            <div id="cardLogoArea" class="card-logo-area">
+              <div id="cardLogoWrap" class="card-logo-wrap mode-badge">
+                <div id="defaultLogoGroup" class="logo-default-group">
+                  <!-- 공식 3색 오렌지 트라이서클 -->
+                  <span id="logoColorSlot" class="logo-symbol-slot" data-tri-slot="color">
+                    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 60" fill="none">
+                      <g transform="rotate(-18 32 19)"><path fill="#FAB992" fill-rule="evenodd" d="M32 4 A16 14 0 1 0 32 32 A16 14 0 1 0 32 4 Z M34.5 9.2 A11.5 9.8 0 1 0 34.5 28.8 A11.5 9.8 0 1 0 34.5 9.2 Z"/></g>
+                      <g transform="rotate(18 44 39)"><path fill="#F69256" fill-rule="evenodd" d="M44 24 A16 14 0 1 0 44 52 A16 14 0 1 0 44 24 Z M41.5 29.2 A11.5 9.8 0 1 0 41.5 48.8 A11.5 9.8 0 1 0 41.5 29.2 Z"/></g>
+                      <g transform="rotate(-12 20 39)"><path fill="#F37321" fill-rule="evenodd" d="M20 24 A16 14 0 1 0 20 52 A16 14 0 1 0 20 24 Z M22.5 29.2 A11.5 9.8 0 1 0 22.5 48.8 A11.5 9.8 0 1 0 22.5 29.2 Z"/></g>
+                    </svg>
+                  </span>
+                  <!-- 화이트 리버스 트라이서클 -->
+                  <span id="logoWhiteSlot" class="logo-symbol-slot hidden" data-tri-slot="white">
+                    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 60" fill="none">
+                      <g transform="rotate(-18 32 19)"><path fill="#FFFFFF" fill-opacity="0.45" fill-rule="evenodd" d="M32 4 A16 14 0 1 0 32 32 A16 14 0 1 0 32 4 Z M34.5 9.2 A11.5 9.8 0 1 0 34.5 28.8 A11.5 9.8 0 1 0 34.5 9.2 Z"/></g>
+                      <g transform="rotate(18 44 39)"><path fill="#FFFFFF" fill-opacity="0.72" fill-rule="evenodd" d="M44 24 A16 14 0 1 0 44 52 A16 14 0 1 0 44 24 Z M41.5 29.2 A11.5 9.8 0 1 0 41.5 48.8 A11.5 9.8 0 1 0 41.5 29.2 Z"/></g>
+                      <g transform="rotate(-12 20 39)"><path fill="#FFFFFF" fill-opacity="1" fill-rule="evenodd" d="M20 24 A16 14 0 1 0 20 52 A16 14 0 1 0 20 24 Z M22.5 29.2 A11.5 9.8 0 1 0 22.5 48.8 A11.5 9.8 0 1 0 22.5 29.2 Z"/></g>
+                    </svg>
+                  </span>
+                  <span id="logoText" class="logo-text">한화생명금융서비스</span>
+                </div>
+                <div id="customLogoGroup" class="hidden">
+                  <img id="customLogoImg" class="custom-logo-img" src="" alt="커스텀 로고" style="height: 30px;">
+                </div>
+              </div>
+            </div>
+
+            <!-- 명함 본문 (이름/직책 + 연락처 카드, 내부 하단 4칸 버튼 없음) -->
+            <div class="card-body">
+              <div class="identity-block">
+                <div id="viewTitleBadge" class="role-badge">FP / 팀장</div>
+                <div id="viewName" class="person-name">김한화</div>
+                <div id="viewEngName" class="person-eng">Kim Han-Hwa</div>
+              </div>
+
+              <div id="contactPanel" class="contact-panel style-white">
+                <!-- MOBILE -->
+                <a id="rowPhone" href="tel:01012345678" class="contact-row">
+                  <div class="icon-badge">
+                    <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
+                      <path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72 12.84 12.84 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45 12.84 12.84 0 0 0 2.81.7A2 2 0 0 1 22 16.92z"></path>
+                    </svg>
+                  </div>
+                  <div class="contact-info">
+                    <div class="contact-label">MOBILE</div>
+                    <div id="viewPhone" class="contact-val">010-1234-5678</div>
+                  </div>
+                </a>
+
+                <!-- MOBILE FAX -->
+                <div id="rowFax" class="contact-row" title="클릭하여 복사">
+                  <div class="icon-badge">
+                    <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
+                      <polyline points="6 9 6 2 18 2 18 9"></polyline>
+                      <path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"></path>
+                      <rect x="6" y="14" width="12" height="8"></rect>
+                    </svg>
+                  </div>
+                  <div class="contact-info">
+                    <div class="contact-label">MOBILE FAX</div>
+                    <div id="viewFax" class="contact-val">0504-123-4567</div>
+                  </div>
+                </div>
+
+                <!-- E-MAIL -->
+                <a id="rowEmail" href="mailto:hanwha@hanwhalife.com" class="contact-row">
+                  <div class="icon-badge">
+                    <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
+                      <path d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z"></path>
+                      <polyline points="22,6 12,13 2,6"></polyline>
+                    </svg>
+                  </div>
+                  <div class="contact-info">
+                    <div class="contact-label">E-MAIL</div>
+                    <div id="viewEmail" class="contact-val val-email">hanwha@hanwhalife.com</div>
+                  </div>
+                </a>
+
+                <!-- OFFICE -->
+                <div id="rowAddress" class="contact-row top-align" title="클릭하여 복사">
+                  <div class="icon-badge" style="margin-top:2px;">
+                    <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
+                      <path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"></path>
+                      <circle cx="12" cy="10" r="3"></circle>
+                    </svg>
+                  </div>
+                  <div class="contact-info">
+                    <div class="contact-label">OFFICE</div>
+                    <div id="viewAddress" class="contact-val val-addr">서울특별시 영등포구 63로 50, 63한화생명빌딩</div>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <p class="card-tip">연락처·이메일을 누르면 바로 연결되고, 팩스·주소를 누르면 복사됩니다.</p>
+
+          <!-- 에디터 모드 하단 액션 버튼 4개 (2x2 그리드) -->
+          <div id="editorActions" class="actions-grid">
+            <button id="btnSaveJpg" type="button" class="btn btn-orange">JPG 저장</button>
+            <button id="btnSavePng" type="button" class="btn btn-orange">PNG 저장</button>
+            <button id="btnCopyLink" type="button" class="btn btn-dark">명함 링크 복사</button>
+            <button id="btnSaveVcf" type="button" class="btn btn-white">연락처(.vcf) 저장</button>
+          </div>
+
+          <!-- 공유 링크 뷰어 모드 전용 버튼 -->
+          <div id="viewerActions" class="hidden">
+            <div class="actions-grid">
+              <button id="btnViewVcf" type="button" class="btn btn-white">연락처(.vcf) 저장</button>
+              <button id="btnViewJpg" type="button" class="btn btn-orange">JPG 이미지 저장</button>
+            </div>
+            <div class="viewer-make-wrap">
+              <button id="btnMakeOwn" type="button" class="viewer-make-btn">나도 명함 만들기</button>
+            </div>
+          </div>
+
+        </div>
+      </section>
+
+    </div>
+  </main>
+
+  <script>
+    (function () {
+      'use strict';
+
+      // =========================================================
+      // 1. 디자인 설정 및 기본 데이터
+      // =========================================================
+      var THEMES = {
+        sunset: {
+          css: 'linear-gradient(145deg, #FF9E4F 0%, #F37321 48%, #D94E0F 100%)',
+          stops: [
+            { pos: 0, color: '#FF9E4F' },
+            { pos: 0.48, color: '#F37321' },
+            { pos: 1, color: '#D94E0F' }
+          ]
+        },
+        amber: {
+          css: 'linear-gradient(145deg, #FFB35C 0%, #F37321 45%, #B83B08 100%)',
+          stops: [
+            { pos: 0, color: '#FFB35C' },
+            { pos: 0.45, color: '#F37321' },
+            { pos: 1, color: '#B83B08' }
+          ]
+        },
+        copper: {
+          css: 'linear-gradient(145deg, #F37321 0%, #C7470E 52%, #5C1F0A 100%)',
+          stops: [
+            { pos: 0, color: '#F37321' },
+            { pos: 0.52, color: '#C7470E' },
+            { pos: 1, color: '#5C1F0A' }
+          ]
+        },
+        peach: {
+          css: 'linear-gradient(145deg, #FFC285 0%, #FF8C42 46%, #E55B13 100%)',
+          stops: [
+            { pos: 0, color: '#FFC285' },
+            { pos: 0.46, color: '#FF8C42' },
+            { pos: 1, color: '#E55B13' }
+          ]
+        }
+      };
+
+      var WATERMARK_LEVELS = {
+        subtle: { main: 0.14, sub: 0.08 },
+        vivid: { main: 0.24, sub: 0.13 },
+        off: { main: 0, sub: 0 }
+      };
+
+      var DEFAULTS = {
+        name: '김한화',
+        engName: 'Kim Han-Hwa',
+        title: 'FP / 팀장',
+        phone: '010-1234-5678',
+        fax: '0504-123-4567',
+        email: 'hanwha@hanwhalife.com',
+        address: '서울특별시 영등포구 63로 50, 63한화생명빌딩',
+        theme: 'sunset',
+        logo: 'badge',
+        watermark: 'subtle',
+        style: 'white'
+      };
+
+      var STORAGE_KEY = 'hanwha_bizcard_v10';
+      var state = Object.assign({}, DEFAULTS);
+
+      // 커스텀 업로드 로고 및 공식 SVG 캐시 상태
+      var customLogoImgObj = null;
+      var customLogoHeight = 30;
+      var customLogoInvert = false;
+      var officialColorImg = null;
+      var officialWhiteImg = null;
+      var toastTimer = null;
+
+      // =========================================================
+      // 2. DOM 요소 캐싱 (안전한 null 체크)
+      // =========================================================
+      function byId(id) {
+        return document.getElementById(id);
+      }
+
+      var el = {
+        mainGrid: byId('mainGrid'),
+        editorCol: byId('editorCol'),
+        previewCol: byId('previewCol'),
+        editorActions: byId('editorActions'),
+        viewerActions: byId('viewerActions'),
+
+        bizCard: byId('bizCard'),
+        watermarkLayer: byId('watermarkLayer'),
+        wmMain: byId('wmMain'),
+        wmSub: byId('wmSub'),
+        cardLogoArea: byId('cardLogoArea'),
+        cardLogoWrap: byId('cardLogoWrap'),
+        defaultLogoGroup: byId('defaultLogoGroup'),
+        logoColorSlot: byId('logoColorSlot'),
+        logoWhiteSlot: byId('logoWhiteSlot'),
+        logoText: byId('logoText'),
+        customLogoGroup: byId('customLogoGroup'),
+        customLogoImg: byId('customLogoImg'),
+
+        contactPanel: byId('contactPanel'),
+        viewTitleBadge: byId('viewTitleBadge'),
+        viewName: byId('viewName'),
+        viewEngName: byId('viewEngName'),
+        viewPhone: byId('viewPhone'),
+        viewFax: byId('viewFax'),
+        viewEmail: byId('viewEmail'),
+        viewAddress: byId('viewAddress'),
+        rowPhone: byId('rowPhone'),
+        rowFax: byId('rowFax'),
+        rowEmail: byId('rowEmail'),
+        rowAddress: byId('rowAddress'),
+
+        inputName: byId('inputName'),
+        inputEngName: byId('inputEngName'),
+        inputTitle: byId('inputTitle'),
+        inputPhone: byId('inputPhone'),
+        inputFax: byId('inputFax'),
+        inputEmail: byId('inputEmail'),
+        inputAddress: byId('inputAddress'),
+
+        inputLogoFile: byId('inputLogoFile'),
+        uploadFileName: byId('uploadFileName'),
+        customLogoControls: byId('customLogoControls'),
+        inputLogoHeight: byId('inputLogoHeight'),
+        logoHeightLabel: byId('logoHeightLabel'),
+        inputLogoInvert: byId('inputLogoInvert'),
+        btnResetLogo: byId('btnResetLogo'),
+        btnResetAll: byId('btnResetAll'),
+
+        btnSaveJpg: byId('btnSaveJpg'),
+        btnSavePng: byId('btnSavePng'),
+        btnCopyLink: byId('btnCopyLink'),
+        btnSaveVcf: byId('btnSaveVcf'),
+        btnViewVcf: byId('btnViewVcf'),
+        btnViewJpg: byId('btnViewJpg'),
+        btnMakeOwn: byId('btnMakeOwn'),
+
+        toast: byId('toast'),
+        toastText: byId('toastText'),
+        exportModal: byId('exportModal'),
+        modalTitle: byId('modalTitle'),
+        modalImg: byId('modalImg'),
+        modalDownloadLink: byId('modalDownloadLink'),
+        modalCloseTop: byId('modalCloseTop'),
+        modalCloseBottom: byId('modalCloseBottom')
+      };
+
+      var themeBtns = document.querySelectorAll('#themeGroup [data-theme]');
+      var logoBtns = document.querySelectorAll('#logoGroup [data-logo]');
+      var watermarkBtns = document.querySelectorAll('#watermarkGroup [data-watermark]');
+      var styleBtns = document.querySelectorAll('#styleGroup [data-style]');
+
+      // =========================================================
+      // 3. 유틸리티 (스토리지 / Base64 UTF-8 / 복사 / 토스트)
+      // =========================================================
+      function showToast(msg) {
+        if (!el.toast || !el.toastText) return;
+        el.toastText.textContent = msg;
+        el.toast.classList.remove('hidden');
+        clearTimeout(toastTimer);
+        toastTimer = setTimeout(function () {
+          el.toast.classList.add('hidden');
+        }, 2600);
+      }
+
+      function saveStorage() {
+        try {
+          localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+        } catch (e) {}
+      }
+
+      function loadStorage() {
+        try {
+          var raw = localStorage.getItem(STORAGE_KEY);
+          if (raw) {
+            var parsed = JSON.parse(raw);
+            if (parsed && typeof parsed === 'object') return parsed;
+          }
+        } catch (e) {}
+        return null;
+      }
+
+      function encodeData(obj) {
+        try {
+          var bytes = new TextEncoder().encode(JSON.stringify(obj));
+          var bin = '';
+          for (var i = 0; i < bytes.length; i++) {
+            bin += String.fromCharCode(bytes[i]);
+          }
+          return btoa(bin).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+        } catch (e) {
+          return '';
+        }
+      }
+
+      function decodeData(str) {
+        try {
+          var b64 = str.replace(/-/g, '+').replace(/_/g, '/');
+          while (b64.length % 4) b64 += '=';
+          var bin = atob(b64);
+          var bytes = new Uint8Array(bin.length);
+          for (var i = 0; i < bin.length; i++) {
+            bytes[i] = bin.charCodeAt(i);
+          }
+          return JSON.parse(new TextDecoder().decode(bytes));
+        } catch (e) {
+          return null;
+        }
+      }
+
+      function copyText(text, successMsg) {
+        try {
+          var ta = document.createElement('textarea');
+          ta.value = text;
+          ta.style.position = 'fixed';
+          ta.style.opacity = '0';
+          ta.style.left = '-9999px';
+          document.body.appendChild(ta);
+          ta.focus();
+          ta.select();
+          var ok = document.execCommand('copy');
+          document.body.removeChild(ta);
+          showToast(ok ? (successMsg || '복사되었습니다.') : '복사에 실패했습니다.');
+        } catch (e) {
+          showToast('복사에 실패했습니다.');
+        }
+      }
+
+      // =========================================================
+      // 4. 실시간 명함 렌더링
+      // =========================================================
+      function renderCard() {
+        // 1) 테마 배경 그라데이션 적용
+        var themeKey = THEMES[state.theme] ? state.theme : 'sunset';
+        if (el.bizCard) {
+          el.bizCard.style.background = THEMES[themeKey].css;
+        }
+        themeBtns.forEach(function (btn) {
+          btn.classList.toggle('active', btn.getAttribute('data-theme') === themeKey);
+        });
+
+        // 2) 로고 스타일 적용 (badge / twotone / reverse)
+        var logoMode = state.logo || 'badge';
+        if (el.cardLogoArea) {
+          el.cardLogoArea.classList.toggle('mode-twotone', logoMode === 'twotone');
+        }
+        if (el.cardLogoWrap) {
+          el.cardLogoWrap.classList.toggle('mode-badge', logoMode === 'badge');
+        }
+        if (el.logoText) {
+          el.logoText.classList.toggle('is-white', logoMode === 'reverse');
+        }
+        if (el.logoColorSlot && el.logoWhiteSlot) {
+          var isReverse = (logoMode === 'reverse');
+          el.logoColorSlot.classList.toggle('hidden', isReverse);
+          el.logoWhiteSlot.classList.toggle('hidden', !isReverse);
+        }
+        logoBtns.forEach(function (btn) {
+          btn.classList.toggle('active', btn.getAttribute('data-logo') === logoMode);
+        });
+
+        // 3) 바탕 워터마크 강도 & 투톤 오프셋 적용
+        var wmKey = WATERMARK_LEVELS[state.watermark] ? state.watermark : 'subtle';
+        var wmOp = WATERMARK_LEVELS[wmKey];
+        if (el.wmMain) el.wmMain.style.opacity = String(wmOp.main);
+        if (el.wmSub) el.wmSub.style.opacity = String(wmOp.sub);
+        if (el.watermarkLayer) {
+          el.watermarkLayer.classList.toggle('is-twotone', logoMode === 'twotone');
+        }
+        watermarkBtns.forEach(function (btn) {
+          btn.classList.toggle('active', btn.getAttribute('data-watermark') === wmKey);
+        });
+
+        // 4) 연락처 가독성 스타일 적용 (white / dark / orange)
+        var styleKey = (state.style === 'dark' || state.style === 'orange') ? state.style : 'white';
+        if (el.contactPanel) {
+          el.contactPanel.classList.remove('style-white', 'style-dark', 'style-orange');
+          el.contactPanel.classList.add('style-' + styleKey);
+        }
+        styleBtns.forEach(function (btn) {
+          btn.classList.toggle('active', btn.getAttribute('data-style') === styleKey);
+        });
+
+        // 5) 7개 텍스트 업데이트 및 빈 항목 자동 숨김
+        var nameVal = (state.name || '').trim();
+        var engVal = (state.engName || '').trim();
+        var titleVal = (state.title || '').trim();
+        var phoneVal = (state.phone || '').trim();
+        var faxVal = (state.fax || '').trim();
+        var emailVal = (state.email || '').trim();
+        var addrVal = (state.address || '').trim();
+
+        if (el.viewName) el.viewName.textContent = nameVal || '이름';
+        if (el.viewEngName) {
+          el.viewEngName.textContent = engVal;
+          el.viewEngName.classList.toggle('hidden', !engVal);
+        }
+        if (el.viewTitleBadge) {
+          el.viewTitleBadge.textContent = titleVal;
+          el.viewTitleBadge.classList.toggle('hidden', !titleVal);
+        }
+
+        if (el.viewPhone && el.rowPhone) {
+          el.viewPhone.textContent = phoneVal;
+          el.rowPhone.classList.toggle('hidden', !phoneVal);
+          var telClean = phoneVal.replace(/[^0-9+]/g, '');
+          el.rowPhone.href = telClean ? ('tel:' + telClean) : '#';
+        }
+
+        if (el.viewFax && el.rowFax) {
+          el.viewFax.textContent = faxVal;
+          el.rowFax.classList.toggle('hidden', !faxVal);
+        }
+
+        if (el.viewEmail && el.rowEmail) {
+          el.viewEmail.textContent = emailVal;
+          el.rowEmail.classList.toggle('hidden', !emailVal);
+          el.rowEmail.href = emailVal ? ('mailto:' + emailVal) : '#';
+        }
+
+        if (el.viewAddress && el.rowAddress) {
+          el.viewAddress.textContent = addrVal;
+          el.rowAddress.classList.toggle('hidden', !addrVal);
+        }
+
+        if (el.contactPanel) {
+          var anyContact = Boolean(phoneVal || faxVal || emailVal || addrVal);
+          el.contactPanel.classList.toggle('hidden', !anyContact);
+        }
+      }
+
+      function syncInputsFromState() {
+        if (el.inputName) el.inputName.value = state.name || '';
+        if (el.inputEngName) el.inputEngName.value = state.engName || '';
+        if (el.inputTitle) el.inputTitle.value = state.title || '';
+        if (el.inputPhone) el.inputPhone.value = state.phone || '';
+        if (el.inputFax) el.inputFax.value = state.fax || '';
+        if (el.inputEmail) el.inputEmail.value = state.email || '';
+        if (el.inputAddress) el.inputAddress.value = state.address || '';
+      }
+
+      function setViewerMode(isViewer) {
+        if (el.editorCol) el.editorCol.classList.toggle('hidden', isViewer);
+        if (el.editorActions) el.editorActions.classList.toggle('hidden', isViewer);
+        if (el.viewerActions) el.viewerActions.classList.toggle('hidden', !isViewer);
+        if (el.mainGrid) el.mainGrid.classList.toggle('viewer-mode', isViewer);
+        if (el.previewCol) el.previewCol.classList.toggle('sticky-desktop', !isViewer);
+      }
+
+      // =========================================================
+      // 5. 네이티브 3x Retina HTML5 Canvas 2D 저장 엔진
+      // =========================================================
+      function drawRoundedRect(ctx, x, y, w, h, r) {
+        var rad = Math.min(r, w / 2, h / 2);
+        ctx.beginPath();
+        ctx.moveTo(x + rad, y);
+        ctx.arcTo(x + w, y, x + w, y + h, rad);
+        ctx.arcTo(x + w, y + h, x, y + h, rad);
+        ctx.arcTo(x, y + h, x, y, rad);
+        ctx.arcTo(x, y, x + w, y, rad);
+        ctx.closePath();
+      }
+
+      function wrapText(ctx, text, maxW) {
+        var str = String(text || '').trim();
+        if (!str) return [];
+        var lines = [];
+        var cur = '';
+        for (var i = 0; i < str.length; i++) {
+          var ch = str[i];
+          if (ch === '\n') {
+            lines.push(cur);
+            cur = '';
+            continue;
+          }
+          var next = cur + ch;
+          if (ctx.measureText(next).width > maxW && cur.length > 0) {
+            lines.push(cur);
+            cur = ch === ' ' ? '' : ch;
+          } else {
+            cur = next;
+          }
+        }
+        if (cur) lines.push(cur);
+        return lines;
+      }
+
+      // Canvas 2D에서 인라인 TriCircle과 동일한 가변 두께 3중 타원 링 직접 렌더링
+      function drawTriCircleOnCanvas(ctx, x, y, width, height, isWhite, globalAlpha) {
+        ctx.save();
+        if (typeof globalAlpha === 'number') {
+          ctx.globalAlpha = globalAlpha;
+        }
+
+        // 공식 Wikimedia SVG 이미지가 성공적으로 로드된 경우 우선 사용
+        var img = isWhite ? officialWhiteImg : officialColorImg;
+        if (img && img.naturalWidth > 0 && img.naturalHeight > 0) {
+          ctx.drawImage(img, x, y, width, height);
+          ctx.restore();
+          return;
+        }
+
+        // 네이티브 Canvas 2D 가변 두께 TriCircle 벡터 렌더링 (viewBox 64x60 기준)
+        ctx.translate(x, y);
+        ctx.scale(width / 64, height / 60);
+
+        var rings = [
+          { cx: 32, cy: 19, rot: -18, ox: 2.5, oy: 1.0, color: isWhite ? 'rgba(255,255,255,0.48)' : '#FAB992' },
+          { cx: 44, cy: 39, rot: 18, ox: -2.5, oy: 1.0, color: isWhite ? 'rgba(255,255,255,0.74)' : '#F69256' },
+          { cx: 20, cy: 39, rot: -12, ox: 2.5, oy: 1.0, color: isWhite ? '#FFFFFF' : '#F37321' }
+        ];
+
+        rings.forEach(function (ring) {
+          ctx.save();
+          ctx.translate(ring.cx, ring.cy);
+          ctx.rotate((ring.rot * Math.PI) / 180);
+          ctx.beginPath();
+          ctx.ellipse(0, 0, 16, 14, 0, 0, Math.PI * 2);
+          ctx.ellipse(ring.ox, ring.oy, 11.5, 9.8, 0, 0, Math.PI * 2);
+          ctx.fillStyle = ring.color;
+          ctx.fill('evenodd');
+          ctx.restore();
+        });
+
+        ctx.restore();
+      }
+
+      function drawContactIcon(ctx, type, cx, cy, size, color) {
+        ctx.save();
+        ctx.translate(cx - size / 2, cy - size / 2);
+        var s = size / 24;
+        ctx.scale(s, s);
+        ctx.strokeStyle = color;
+        ctx.lineWidth = 2.1;
+        ctx.lineCap = 'round';
+        ctx.lineJoin = 'round';
+
+        if (type === 'phone') {
+          ctx.beginPath();
+          ctx.moveTo(6.5, 4);
+          ctx.lineTo(9, 4);
+          ctx.lineTo(10.5, 8.5);
+          ctx.lineTo(8.3, 10);
+          ctx.quadraticCurveTo(9.8, 13.8, 14, 15.7);
+          ctx.lineTo(15.5, 13.5);
+          ctx.lineTo(20, 15);
+          ctx.lineTo(20, 17.5);
+          ctx.quadraticCurveTo(20, 20, 17.5, 20);
+          ctx.quadraticCurveTo(6, 19.5, 4, 6.5);
+          ctx.quadraticCurveTo(4, 4, 6.5, 4);
+          ctx.stroke();
+        } else if (type === 'fax') {
+          ctx.strokeRect(7, 3.5, 10, 5.5);
+          ctx.strokeRect(4, 9, 16, 8);
+          ctx.strokeRect(7, 14, 10, 6.5);
+        } else if (type === 'mail') {
+          ctx.strokeRect(3, 5, 18, 14);
+          ctx.beginPath();
+          ctx.moveTo(3.5, 6);
+          ctx.lineTo(12, 13);
+          ctx.lineTo(20.5, 6);
+          ctx.stroke();
+        } else if (type === 'pin') {
+          ctx.beginPath();
+          ctx.arc(12, 10, 6.5, Math.PI, 0, false);
+          ctx.quadraticCurveTo(18.5, 15, 12, 21);
+          ctx.quadraticCurveTo(5.5, 15, 5.5, 10);
+          ctx.stroke();
+          ctx.beginPath();
+          ctx.arc(12, 10, 2.4, 0, Math.PI * 2);
+          ctx.stroke();
+        }
+        ctx.restore();
+      }
+
+      function getProcessedCustomLogo(img, invert) {
+        if (!invert) return img;
+        var off = document.createElement('canvas');
+        off.width = img.naturalWidth || img.width || 300;
+        off.height = img.naturalHeight || img.height || 100;
+        var octx = off.getContext('2d');
+        octx.drawImage(img, 0, 0, off.width, off.height);
+        octx.globalCompositeOperation = 'source-in';
+        octx.fillStyle = '#FFFFFF';
+        octx.fillRect(0, 0, off.width, off.height);
+        return off;
+      }
+
+      async function exportCardImage(format, triggerBtn) {
+        var isJpg = (format === 'jpg');
+        var btn = triggerBtn || (isJpg ? el.btnSaveJpg : el.btnSavePng);
+        var origText = btn ? btn.textContent : '';
+
+        try {
+          if (btn) {
+            btn.disabled = true;
+            btn.textContent = isJpg ? 'JPG 생성 중...' : 'PNG 생성 중...';
+          }
+
+          if (document.fonts && document.fonts.ready) {
+            await document.fonts.ready;
+          }
+
+          var SCALE = 3; // 375 * 3 = 1125px 고해상도 레티나
+          var W = 375;
+          var PAD_X = 24;
+          var INNER_W = W - PAD_X * 2;
+          var fontStack = "'Pretendard', 'Apple SD Gothic Neo', 'Malgun Gothic', sans-serif";
+          var logoMode = state.logo || 'badge';
+          var styleKey = (state.style === 'dark' || state.style === 'orange') ? state.style : 'white';
+          var themeObj = THEMES[state.theme] || THEMES.sunset;
+          var wmOp = WATERMARK_LEVELS[state.watermark] || WATERMARK_LEVELS.subtle;
+
+          var mctx = document.createElement('canvas').getContext('2d');
+          var nameVal = (state.name || '').trim() || '이름';
+          var engVal = (state.engName || '').trim();
+          var titleVal = (state.title || '').trim();
+
+          mctx.font = '800 32px ' + fontStack;
+          var nameLines = wrapText(mctx, nameVal, INNER_W);
+
+          mctx.font = '500 15px ' + fontStack;
+          var engLines = engVal ? wrapText(mctx, engVal, INNER_W) : [];
+
+          var BOX_PAD_X = 16;
+          var BOX_PAD_Y = 4;
+          var ROW_PAD_Y = 12;
+          var ICON_D = 36;
+          var ICON_GAP = 12;
+          var VAL_MAX_W = INNER_W - BOX_PAD_X * 2 - ICON_D - ICON_GAP;
+
+          var rows = [
+            { label: 'MOBILE', val: (state.phone || '').trim(), icon: 'phone', font: '700 15.5px ' + fontStack, lh: 21 },
+            { label: 'MOBILE FAX', val: (state.fax || '').trim(), icon: 'fax', font: '700 15.5px ' + fontStack, lh: 21 },
+            { label: 'E-MAIL', val: (state.email || '').trim(), icon: 'mail', font: '600 14px ' + fontStack, lh: 19 },
+            { label: 'OFFICE', val: (state.address || '').trim(), icon: 'pin', font: '600 13.5px ' + fontStack, lh: 20 }
+          ].filter(function (r) { return r.val.length > 0; });
+
+          var rowsH = 0;
+          rows.forEach(function (r) {
+            mctx.font = r.font;
+            r.lines = wrapText(mctx, r.val, VAL_MAX_W);
+            var textH = 14 + r.lines.length * r.lh;
+            r.contentH = Math.max(ICON_D, textH);
+            r.height = r.contentH + ROW_PAD_Y * 2;
+            rowsH += r.height;
+          });
+
+          var boxH = rows.length > 0 ? (BOX_PAD_Y * 2 + rowsH) : 0;
+          var headerH = (logoMode === 'twotone') ? 68 : 74;
+          var y = headerH + 18;
+
+          var pillY = y;
+          var pillH = 26;
+          if (titleVal) y += pillH + 11;
+
+          var nameY = y;
+          y += nameLines.length * 38;
+
+          var engY = y + 4;
+          if (engLines.length > 0) y = engY + engLines.length * 20;
+
+          var boxY = y + 20;
+          var H = rows.length > 0 ? (boxY + boxH + 26) : (y + 30);
+
+          var canvas = document.createElement('canvas');
+          canvas.width = Math.round(W * SCALE);
+          canvas.height = Math.round(H * SCALE);
+          var ctx = canvas.getContext('2d');
+          ctx.scale(SCALE, SCALE);
+
+          // JPG의 경우 투명 모서리가 검정으로 변하지 않도록 흰색 바탕 채움
+          if (isJpg) {
+            ctx.fillStyle = '#FFFFFF';
+            ctx.fillRect(0, 0, W, H);
+          }
+
+          ctx.save();
+          if (!isJpg) {
+            drawRoundedRect(ctx, 0, 0, W, H, 26);
+            ctx.clip();
+          }
+
+          // 145도 오렌지 그라데이션 배경
+          var rad = ((145 - 90) * Math.PI) / 180;
+          var cx = W / 2;
+          var cy = H / 2;
+          var halfDiag = Math.sqrt(W * W + H * H) / 2;
+          var grad = ctx.createLinearGradient(
+            cx - Math.cos(rad) * halfDiag,
+            cy - Math.sin(rad) * halfDiag,
+            cx + Math.cos(rad) * halfDiag,
+            cy + Math.sin(rad) * halfDiag
+          );
+          themeObj.stops.forEach(function (st) {
+            grad.addColorStop(st.pos, st.color);
+          });
+          ctx.fillStyle = grad;
+          ctx.fillRect(0, 0, W, H);
+
+          // 은은한 글로우 오버레이
+          var glow1 = ctx.createRadialGradient(W * 0.14, H * 0.12, 0, W * 0.14, H * 0.12, W * 0.65);
+          glow1.addColorStop(0, 'rgba(255, 255, 255, 0.22)');
+          glow1.addColorStop(1, 'rgba(255, 255, 255, 0)');
+          ctx.fillStyle = glow1;
+          ctx.fillRect(0, 0, W, H);
+
+          // 바탕 한화 트라이서클 워터마크 (상단 우측 메인 + 하단 좌측 서브)
+          if (wmOp.main > 0) {
+            var mainY = (logoMode === 'twotone') ? 108 : 42;
+            drawTriCircleOnCanvas(ctx, W - 220 + 42, mainY, 220, 206, true, wmOp.main);
+          }
+          if (wmOp.sub > 0) {
+            drawTriCircleOnCanvas(ctx, -36, H - 136 + 36, 145, 136, true, wmOp.sub);
+          }
+
+          // 상단 시그니처 로고 렌더링
+          var drawLogo = function (lx, lyCenter, isWhiteText) {
+            if (customLogoImgObj) {
+              var ratio = (customLogoImgObj.naturalWidth || 1) / (customLogoImgObj.naturalHeight || 1);
+              var drawW = Math.min(230, customLogoHeight * ratio);
+              var drawH = drawW / ratio;
+              var src = getProcessedCustomLogo(customLogoImgObj, customLogoInvert);
+              ctx.drawImage(src, lx, lyCenter - drawH / 2, drawW, drawH);
+            } else {
+              var symW = 34;
+              var symH = 32;
+              drawTriCircleOnCanvas(ctx, lx, lyCenter - symH / 2, symW, symH, isWhiteText, 1);
+              ctx.font = '700 17.5px ' + fontStack;
+              ctx.fillStyle = isWhiteText ? '#FFFFFF' : '#1F2937';
+              ctx.textBaseline = 'middle';
+              ctx.textAlign = 'left';
+              ctx.fillText('한화생명금융서비스', lx + symW + 9, lyCenter + 0.5);
+            }
+          };
+
+          if (logoMode === 'twotone') {
+            ctx.fillStyle = '#FFFFFF';
+            ctx.fillRect(0, 0, W, headerH);
+            ctx.fillStyle = 'rgba(243, 115, 33, 0.20)';
+            ctx.fillRect(0, headerH - 1.5, W, 1.5);
+            drawLogo(PAD_X, headerH / 2, false);
+          } else if (logoMode === 'reverse') {
+            drawLogo(PAD_X, 45, true);
+          } else {
+            var contentW = 0;
+            if (customLogoImgObj) {
+              var rRatio = (customLogoImgObj.naturalWidth || 1) / (customLogoImgObj.naturalHeight || 1);
+              contentW = Math.min(230, customLogoHeight * rRatio);
+            } else {
+              ctx.font = '700 17.5px ' + fontStack;
+              contentW = 34 + 9 + ctx.measureText('한화생명금융서비스').width;
+            }
+            var bW = Math.min(INNER_W, contentW + 32);
+            var bH = Math.max(50, customLogoImgObj ? customLogoHeight + 18 : 50);
+            ctx.save();
+            ctx.shadowColor = 'rgba(124, 45, 18, 0.16)';
+            ctx.shadowBlur = 16;
+            ctx.shadowOffsetY = 6;
+            drawRoundedRect(ctx, PAD_X, 22, bW, bH, 14);
+            ctx.fillStyle = '#FFFFFF';
+            ctx.fill();
+            ctx.restore();
+            drawLogo(PAD_X + 16, 22 + bH / 2, false);
+          }
+
+          // 직책 배지 (정중앙 정렬)
+          if (titleVal) {
+            ctx.font = '700 12px ' + fontStack;
+            var tw = ctx.measureText(titleVal).width;
+            var pw = Math.min(INNER_W, tw + 26);
+            drawRoundedRect(ctx, PAD_X, pillY, pw, pillH, pillH / 2);
+            ctx.fillStyle = 'rgba(255, 255, 255, 0.22)';
+            ctx.fill();
+            ctx.strokeStyle = 'rgba(255, 255, 255, 0.42)';
+            ctx.lineWidth = 1;
+            ctx.stroke();
+
+            ctx.fillStyle = '#FFFFFF';
+            ctx.textAlign = 'center';
+            ctx.textBaseline = 'middle';
+            ctx.fillText(titleVal, PAD_X + pw / 2, pillY + pillH / 2 + 0.5);
+          }
+
+          // 이름 & 영문명
+          ctx.save();
+          ctx.shadowColor = 'rgba(120, 30, 0, 0.16)';
+          ctx.shadowBlur = 8;
+          ctx.shadowOffsetY = 2;
+          ctx.textAlign = 'left';
+          ctx.textBaseline = 'top';
+          ctx.font = '800 32px ' + fontStack;
+          ctx.fillStyle = '#FFFFFF';
+          nameLines.forEach(function (line, i) {
+            ctx.fillText(line, PAD_X, nameY + i * 38);
+          });
+          ctx.restore();
+
+          if (engLines.length > 0) {
+            ctx.textAlign = 'left';
+            ctx.textBaseline = 'top';
+            ctx.font = '500 15px ' + fontStack;
+            ctx.fillStyle = 'rgba(255, 255, 255, 0.90)';
+            engLines.forEach(function (line, i) {
+              ctx.fillText(line, PAD_X, engY + i * 20);
+            });
+          }
+
+          // 연락처 카드
+          if (rows.length > 0) {
+            var bg, border, iconBg, iconFg, lblFg, valFg, divFg;
+            if (styleKey === 'dark') {
+              bg = 'rgba(20, 16, 14, 0.42)';
+              border = 'rgba(255, 255, 255, 0.18)';
+              iconBg = 'rgba(243, 115, 33, 0.24)';
+              iconFg = '#FF9447';
+              lblFg = 'rgba(255, 255, 255, 0.72)';
+              valFg = '#FFFFFF';
+              divFg = 'rgba(255, 255, 255, 0.12)';
+            } else if (styleKey === 'orange') {
+              bg = 'rgba(255, 255, 255, 0.16)';
+              border = 'rgba(255, 255, 255, 0.36)';
+              iconBg = 'rgba(255, 255, 255, 0.22)';
+              iconFg = '#FFFFFF';
+              lblFg = 'rgba(255, 255, 255, 0.88)';
+              valFg = '#FFFFFF';
+              divFg = 'rgba(255, 255, 255, 0.24)';
+            } else {
+              bg = '#FFFFFF';
+              border = '#FFFFFF';
+              iconBg = '#FFF3EB';
+              iconFg = '#F37321';
+              lblFg = '#9CA3AF';
+              valFg = '#111827';
+              divFg = '#F3F4F6';
+            }
+
+            ctx.save();
+            ctx.shadowColor = 'rgba(124, 45, 18, 0.15)';
+            ctx.shadowBlur = 22;
+            ctx.shadowOffsetY = 8;
+            drawRoundedRect(ctx, PAD_X, boxY, INNER_W, boxH, 18);
+            ctx.fillStyle = bg;
+            ctx.fill();
+            ctx.restore();
+
+            drawRoundedRect(ctx, PAD_X, boxY, INNER_W, boxH, 18);
+            ctx.strokeStyle = border;
+            ctx.lineWidth = 1;
+            ctx.stroke();
+
+            var ry = boxY + BOX_PAD_Y;
+            rows.forEach(function (r, idx) {
+              var top = ry + ROW_PAD_Y;
+              var ix = PAD_X + BOX_PAD_X + ICON_D / 2;
+              var iy = top + (r.lines.length > 1 ? ICON_D / 2 : r.contentH / 2);
+
+              ctx.beginPath();
+              ctx.arc(ix, iy, ICON_D / 2, 0, Math.PI * 2);
+              ctx.fillStyle = iconBg;
+              ctx.fill();
+              drawContactIcon(ctx, r.icon, ix, iy, 17, iconFg);
+
+              var tx = PAD_X + BOX_PAD_X + ICON_D + ICON_GAP;
+              ctx.textAlign = 'left';
+              ctx.textBaseline = 'top';
+              ctx.font = '700 10px ' + fontStack;
+              ctx.fillStyle = lblFg;
+              ctx.fillText(r.label, tx, top);
+
+              ctx.font = r.font;
+              ctx.fillStyle = valFg;
+              r.lines.forEach(function (line, li) {
+                ctx.fillText(line, tx, top + 14 + li * r.lh);
+              });
+
+              ry += r.height;
+              if (idx < rows.length - 1) {
+                ctx.fillStyle = divFg;
+                ctx.fillRect(PAD_X + BOX_PAD_X, ry - 0.5, INNER_W - BOX_PAD_X * 2, 1);
+              }
+            });
+          }
+
+          ctx.restore();
+
+          // 다운로드 실행 및 미리보기 모달 표시
+          var safeName = nameVal.replace(/[\\/:*?"<>|]/g, '') || '임직원';
+          var fileName = safeName + '_한화생명금융서비스_명함.' + (isJpg ? 'jpg' : 'png');
+          var dataUrl = isJpg ? canvas.toDataURL('image/jpeg', 0.96) : canvas.toDataURL('image/png', 1.0);
+
+          var a = document.createElement('a');
+          a.href = dataUrl;
+          a.download = fileName;
+          document.body.appendChild(a);
+          a.click();
+          document.body.removeChild(a);
+
+          if (el.modalTitle) {
+            el.modalTitle.textContent = isJpg ? '고해상도 JPG 명함 생성 완료' : '고해상도 PNG 명함 생성 완료';
+          }
+          if (el.modalImg) el.modalImg.src = dataUrl;
+          if (el.modalDownloadLink) {
+            el.modalDownloadLink.href = dataUrl;
+            el.modalDownloadLink.download = fileName;
+          }
+          if (el.exportModal) el.exportModal.classList.remove('hidden');
+
+          showToast(isJpg ? 'JPG 명함이 저장되었습니다.' : 'PNG 명함이 저장되었습니다.');
+        } catch (err) {
+          console.error(err);
+          showToast('이미지 생성 중 오류가 발생했습니다.');
+        } finally {
+          if (btn) {
+            btn.disabled = false;
+            btn.textContent = origText;
+          }
+        }
+      }
+
+      // =========================================================
+      // 6. vCard (.vcf) & 공유 링크 (?d=...)
+      // =========================================================
+      function downloadVCard() {
+        try {
+          var lines = [
+            'BEGIN:VCARD',
+            'VERSION:3.0',
+            'FN;CHARSET=UTF-8:' + (state.name || '한화생명금융서비스'),
+            'N;CHARSET=UTF-8:' + (state.name || '') + ';;;;',
+            'ORG;CHARSET=UTF-8:한화생명금융서비스',
+            'TITLE;CHARSET=UTF-8:' + (state.title || ''),
+            'TEL;TYPE=CELL,VOICE:' + (state.phone || ''),
+            'TEL;TYPE=FAX:' + (state.fax || ''),
+            'EMAIL;TYPE=WORK,INTERNET:' + (state.email || ''),
+            'ADR;TYPE=WORK;CHARSET=UTF-8:;;' + (state.address || '') + ';;;;',
+            'NOTE;CHARSET=UTF-8:' + (state.engName || ''),
+            'END:VCARD'
+          ].join('\r\n');
+
+          var blob = new Blob([lines], { type: 'text/vcard;charset=utf-8' });
+          var url = URL.createObjectURL(blob);
+          var a = document.createElement('a');
+          var safeName = ((state.name || '임직원').trim()).replace(/[\\/:*?"<>|]/g, '');
+          a.href = url;
+          a.download = safeName + '_한화생명금융서비스.vcf';
+          document.body.appendChild(a);
+          a.click();
+          document.body.removeChild(a);
+          URL.revokeObjectURL(url);
+          showToast('연락처(.vcf)가 저장되었습니다.');
+        } catch (e) {
+          showToast('연락처 저장에 실패했습니다.');
+        }
+      }
+
+      function copyShareLink() {
+        var encoded = encodeData(state);
+        if (!encoded) {
+          showToast('공유 링크 생성에 실패했습니다.');
+          return;
+        }
+        var base = '';
+        try {
+          base = window.location.href.split('?')[0].split('#')[0];
+        } catch (e) {}
+        copyText(base + '?d=' + encoded, '명함 링크가 복사되었습니다! 카카오톡 등에 붙여넣으세요.');
+      }
+
+      // =========================================================
+      // 7. 이벤트 리스너 바인딩 (가장 먼저 실행)
+      // =========================================================
+      function bindEvents() {
+        var fieldMap = [
+          [el.inputName, 'name'],
+          [el.inputEngName, 'engName'],
+          [el.inputTitle, 'title'],
+          [el.inputPhone, 'phone'],
+          [el.inputFax, 'fax'],
+          [el.inputEmail, 'email'],
+          [el.inputAddress, 'address']
+        ];
+
+        fieldMap.forEach(function (pair) {
+          if (!pair[0]) return;
+          pair[0].addEventListener('input', function (e) {
+            state[pair[1]] = e.target.value;
+            renderCard();
+            saveStorage();
+          });
+        });
+
+        themeBtns.forEach(function (btn) {
+          btn.addEventListener('click', function () {
+            state.theme = btn.getAttribute('data-theme');
+            renderCard();
+            saveStorage();
+          });
+        });
+
+        logoBtns.forEach(function (btn) {
+          btn.addEventListener('click', function () {
+            state.logo = btn.getAttribute('data-logo');
+            renderCard();
+            saveStorage();
+          });
+        });
+
+        watermarkBtns.forEach(function (btn) {
+          btn.addEventListener('click', function () {
+            state.watermark = btn.getAttribute('data-watermark');
+            renderCard();
+            saveStorage();
+          });
+        });
+
+        styleBtns.forEach(function (btn) {
+          btn.addEventListener('click', function () {
+            state.style = btn.getAttribute('data-style');
+            renderCard();
+            saveStorage();
+          });
+        });
+
+        if (el.inputLogoFile) {
+          el.inputLogoFile.addEventListener('change', function (e) {
+            var file = e.target.files && e.target.files[0];
+            if (!file) return;
+            var reader = new FileReader();
+            reader.onload = function (ev) {
+              var img = new Image();
+              img.onload = function () {
+                customLogoImgObj = img;
+                if (el.customLogoImg) el.customLogoImg.src = ev.target.result;
+                if (el.defaultLogoGroup) el.defaultLogoGroup.classList.add('hidden');
+                if (el.customLogoGroup) el.customLogoGroup.classList.remove('hidden');
+                if (el.customLogoControls) el.customLogoControls.classList.remove('hidden');
+                if (el.uploadFileName) el.uploadFileName.textContent = file.name;
+                showToast('로고 이미지가 적용되었습니다.');
+              };
+              img.src = ev.target.result;
+            };
+            reader.readAsDataURL(file);
+          });
+        }
+
+        if (el.inputLogoHeight) {
+          el.inputLogoHeight.addEventListener('input', function (e) {
+            customLogoHeight = parseInt(e.target.value, 10) || 30;
+            if (el.logoHeightLabel) el.logoHeightLabel.textContent = String(customLogoHeight);
+            if (el.customLogoImg) el.customLogoImg.style.height = customLogoHeight + 'px';
+          });
+        }
+
+        if (el.inputLogoInvert) {
+          el.inputLogoInvert.addEventListener('change', function (e) {
+            customLogoInvert = e.target.checked;
+            if (el.customLogoImg) el.customLogoImg.classList.toggle('invert-white', customLogoInvert);
+          });
+        }
+
+        if (el.btnResetLogo) {
+          el.btnResetLogo.addEventListener('click', function () {
+            customLogoImgObj = null;
+            customLogoHeight = 30;
+            customLogoInvert = false;
+            if (el.inputLogoFile) el.inputLogoFile.value = '';
+            if (el.customLogoImg) {
+              el.customLogoImg.src = '';
+              el.customLogoImg.style.height = '30px';
+              el.customLogoImg.classList.remove('invert-white');
+            }
+            if (el.inputLogoHeight) el.inputLogoHeight.value = '30';
+            if (el.logoHeightLabel) el.logoHeightLabel.textContent = '30';
+            if (el.inputLogoInvert) el.inputLogoInvert.checked = false;
+            if (el.customLogoGroup) el.customLogoGroup.classList.add('hidden');
+            if (el.customLogoControls) el.customLogoControls.classList.add('hidden');
+            if (el.defaultLogoGroup) el.defaultLogoGroup.classList.remove('hidden');
+            if (el.uploadFileName) el.uploadFileName.textContent = 'PNG / SVG 공식 로고 파일 선택';
+            showToast('기본 로고로 복원되었습니다.');
+          });
+        }
+
+        if (el.btnResetAll) {
+          el.btnResetAll.addEventListener('click', function () {
+            state = Object.assign({}, DEFAULTS);
+            syncInputsFromState();
+            renderCard();
+            saveStorage();
+            showToast('기본값으로 초기화되었습니다.');
+          });
+        }
+
+        if (el.rowFax) {
+          el.rowFax.addEventListener('click', function () {
+            var val = (state.fax || '').trim();
+            if (val) copyText(val, '모바일팩스 번호가 복사되었습니다.');
+          });
+        }
+
+        if (el.rowAddress) {
+          el.rowAddress.addEventListener('click', function () {
+            var val = (state.address || '').trim();
+            if (val) copyText(val, '회사주소가 복사되었습니다.');
+          });
+        }
+
+        if (el.btnSaveJpg) el.btnSaveJpg.addEventListener('click', function () { exportCardImage('jpg', el.btnSaveJpg); });
+        if (el.btnSavePng) el.btnSavePng.addEventListener('click', function () { exportCardImage('png', el.btnSavePng); });
+        if (el.btnCopyLink) el.btnCopyLink.addEventListener('click', copyShareLink);
+        if (el.btnSaveVcf) el.btnSaveVcf.addEventListener('click', downloadVCard);
+
+        if (el.btnViewJpg) el.btnViewJpg.addEventListener('click', function () { exportCardImage('jpg', el.btnViewJpg); });
+        if (el.btnViewVcf) el.btnViewVcf.addEventListener('click', downloadVCard);
+        if (el.btnMakeOwn) {
+          el.btnMakeOwn.addEventListener('click', function () {
+            try {
+              window.history.replaceState(null, '', window.location.pathname);
+            } catch (e) {}
+            setViewerMode(false);
+            showToast('명함 편집 모드로 전환되었습니다.');
+          });
+        }
+
+        var closeModal = function () {
+          if (el.exportModal) el.exportModal.classList.add('hidden');
+        };
+        if (el.modalCloseTop) el.modalCloseTop.addEventListener('click', closeModal);
+        if (el.modalCloseBottom) el.modalCloseBottom.addEventListener('click', closeModal);
+        if (el.exportModal) {
+          el.exportModal.addEventListener('click', function (e) {
+            if (e.target === el.exportModal) closeModal();
+          });
+        }
+      }
+
+      // =========================================================
+      // 8. 선택적 비동기 공식 Wikimedia 트라이서클 업그레이드
+      //    (UI 초기화 이후 완전히 격리되어 실행되며, 실패 시 인라인 SVG 유지)
+      // =========================================================
+      function svgStringToImage(svgStr) {
+        return new Promise(function (resolve) {
+          var img = new Image();
+          img.onload = function () { resolve(img); };
+          img.onerror = function () { resolve(null); };
+          img.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svgStr);
+        });
+      }
+
+      // 색상 문자열(#hex / rgb)을 {r, g, b}로 파싱
+      function parseRgbColor(colorStr) {
+        if (!colorStr) return null;
+        var s = String(colorStr).trim().toLowerCase();
+        if (!s || s === 'none' || s === 'transparent' || s === 'black') return null;
+
+        var hexMatch = s.match(/^#([0-9a-f]{3}|[0-9a-f]{6})$/i);
+        if (hexMatch) {
+          var hex = hexMatch[1];
+          if (hex.length === 3) {
+            return {
+              r: parseInt(hex[0] + hex[0], 16),
+              g: parseInt(hex[1] + hex[1], 16),
+              b: parseInt(hex[2] + hex[2], 16)
+            };
+          }
+          return {
+            r: parseInt(hex.slice(0, 2), 16),
+            g: parseInt(hex.slice(2, 4), 16),
+            b: parseInt(hex.slice(4, 6), 16)
+          };
+        }
+
+        var rgbMatch = s.match(/rgba?\(\s*([\d.]+)\s*,\s*([\d.]+)\s*,\s*([\d.]+)/i);
+        if (rgbMatch) {
+          return {
+            r: parseFloat(rgbMatch[1]),
+            g: parseFloat(rgbMatch[2]),
+            b: parseFloat(rgbMatch[3])
+          };
+        }
+
+        if (s === 'orange') return { r: 255, g: 165, b: 0 };
+        return null;
+      }
+
+      // 오렌지/주황 계열 색상 여부 판별 (검정/회색/무채색 제외)
+      function isHanwhaOrange(rgb) {
+        if (!rgb) return false;
+        var r = rgb.r, g = rgb.g, b = rgb.b;
+        return (r >= 180 && r > g && g >= 50 && b < 190 && (r - b) >= 45);
+      }
+
+      // SVG 내부 <style> 태그에서 클래스별 fill 색상 매핑 추출
+      function parseSvgStyleFills(svgDoc) {
+        var classFillMap = {};
+        var styles = svgDoc.querySelectorAll('style');
+        styles.forEach(function (styleEl) {
+          var css = styleEl.textContent || '';
+          var ruleRegex = /([^{]+)\{([^}]+)\}/g;
+          var match;
+          while ((match = ruleRegex.exec(css)) !== null) {
+            var selectors = match[1].split(',');
+            var body = match[2];
+            var fillMatch = body.match(/fill\s*:\s*([^;!]+)/i);
+            if (fillMatch) {
+              var fillVal = fillMatch[1].trim();
+              selectors.forEach(function (sel) {
+                var clsMatch = sel.trim().match(/^\.([a-zA-Z0-9_-]+)$/);
+                if (clsMatch) {
+                  classFillMap[clsMatch[1]] = fillVal;
+                }
+              });
+            }
+          }
+        });
+        return classFillMap;
+      }
+
+      // 요소 자체 + inline style + class + 상위 <g>를 순회하여 실제 fill 값 조회
+      function resolveElementFill(node, classFillMap) {
+        var cur = node;
+        while (cur && cur.nodeType === 1 && cur.tagName.toLowerCase() !== 'svg') {
+          var inlineStyle = cur.getAttribute('style') || '';
+          var inlineFill = inlineStyle.match(/(?:^|;)\sfill\s:\s*([^;!]+)/i);
+          if (inlineFill && inlineFill[1].trim()) return inlineFill[1].trim();
+
+          var attrFill = cur.getAttribute('fill');
+          if (attrFill && attrFill.trim()) return attrFill.trim();
+
+          var clsAttr = cur.getAttribute('class') || '';
+          if (clsAttr) {
+            var classes = clsAttr.trim().split(/\s+/);
+            for (var i = 0; i < classes.length; i++) {
+              if (classFillMap[classes[i]]) return classFillMap[classes[i]];
+            }
+          }
+          cur = cur.parentElement;
+        }
+        return '';
+      }
+
+      async function tryUpgradeOfficialTriCircle() {
+        var mountSvg = null;
+        try {
+          var urls = [
+            'https://upload.wikimedia.org/wikipedia/commons/7/7c/Hanwha_logo.svg',
+            'https://upload.wikimedia.org/wikipedia/commons/6/63/Hanwha_Group_logo.svg'
+          ];
+          var svgText = '';
+
+          for (var u = 0; u < urls.length; u++) {
+            try {
+              var res = await fetch(urls[u], { mode: 'cors' });
+              if (res.ok) {
+                var txt = await res.text();
+                if (txt && txt.indexOf('<svg') !== -1) {
+                  svgText = txt;
+                  break;
+                }
+              }
+            } catch (fetchErr) {}
+          }
+
+          if (!svgText) return;
+
+          var parser = new DOMParser();
+          var doc = parser.parseFromString(svgText, 'image/svg+xml');
+          var parsedSvg = doc.querySelector('svg');
+          if (!parsedSvg) return;
+
+          var classFillMap = parseSvgStyleFills(doc);
+          var shapes = Array.from(parsedSvg.querySelectorAll('path, circle, ellipse, polygon'));
+          var orangeItems = [];
+
+          shapes.forEach(function (node) {
+            var fillStr = resolveElementFill(node, classFillMap);
+            var rgb = parseRgbColor(fillStr);
+            if (isHanwhaOrange(rgb)) {
+              orangeItems.push({
+                node: node.cloneNode(true),
+                fillHex: 'rgb(' + Math.round(rgb.r) + ',' + Math.round(rgb.g) + ',' + Math.round(rgb.b) + ')',
+                lum: 0.299 * rgb.r + 0.587 * rgb.g + 0.114 * rgb.b
+              });
+            }
+          });
+
+          if (orangeItems.length === 0) return;
+
+          // 숨김 SVG에 수집한 오렌지 경로를 마운트하여 getBBox()로 정밀 경계 계산
+          var svgNS = 'http://www.w3.org/2000/svg';
+          mountSvg = document.createElementNS(svgNS, 'svg');
+          mountSvg.setAttribute('xmlns', svgNS);
+          mountSvg.style.cssText = 'position:fixed;left:-9999px;top:-9999px;width:500px;height:500px;visibility:hidden;pointer-events:none;';
+
+          var group = document.createElementNS(svgNS, 'g');
+          orangeItems.forEach(function (item) {
+            var cloned = document.importNode(item.node, true);
+            cloned.removeAttribute('class');
+            cloned.removeAttribute('style');
+            cloned.setAttribute('fill', item.fillHex);
+            group.appendChild(cloned);
+          });
+
+          mountSvg.appendChild(group);
+          document.body.appendChild(mountSvg);
+
+          var bbox = group.getBBox();
+          if (!bbox || bbox.width <= 0 || bbox.height <= 0) return;
+
+          // 2% 여백을 둔 완벽한 viewBox 부여
+          var padX = bbox.width * 0.02;
+          var padY = bbox.height * 0.02;
+          var viewBoxStr = [
+            (bbox.x - padX).toFixed(2),
+            (bbox.y - padY).toFixed(2),
+            (bbox.width + padX * 2).toFixed(2),
+            (bbox.height + padY * 2).toFixed(2)
+          ].join(' ');
+
+          // 1) 공식 3색 오렌지 트라이서클 SVG 생성
+          var colorSvgEl = document.createElementNS(svgNS, 'svg');
+          colorSvgEl.setAttribute('xmlns', svgNS);
+          colorSvgEl.setAttribute('viewBox', viewBoxStr);
+          colorSvgEl.appendChild(group.cloneNode(true));
+
+          // 2) 화이트 리버스 트라이서클 SVG 생성 (3단계 투명도: 1 / 0.8 / 0.62)
+          var whiteSvgEl = colorSvgEl.cloneNode(true);
+          var whiteNodes = Array.from(whiteSvgEl.querySelectorAll('path, circle, ellipse, polygon'));
+          var lums = orangeItems.map(function (it) { return it.lum; });
+          var minLum = Math.min.apply(null, lums);
+          var maxLum = Math.max.apply(null, lums);
+          var span = maxLum - minLum;
+
+          whiteNodes.forEach(function (node, idx) {
+            var op = 1.0;
+            if (span > 6 && orangeItems[idx]) {
+              var ratio = (orangeItems[idx].lum - minLum) / span;
+              if (ratio >= 0.65) op = 0.62;
+              else if (ratio >= 0.30) op = 0.80;
+            }
+            node.setAttribute('fill', '#FFFFFF');
+            node.setAttribute('fill-opacity', String(op));
+          });
+
+          var serializer = new XMLSerializer();
+          var officialColorSvg = serializer.serializeToString(colorSvgEl);
+          var officialWhiteSvg = serializer.serializeToString(whiteSvgEl);
+
+          // 상단 로고, 바탕 워터마크, 미니 미리보기 칩 일괄 교체
+          document.querySelectorAll('[data-tri-slot="color"]').forEach(function (slot) {
+            slot.innerHTML = officialColorSvg;
+          });
+          document.querySelectorAll('[data-tri-slot="white"]').forEach(function (slot) {
+            slot.innerHTML = officialWhiteSvg;
+          });
+
+          // 3배율 네이티브 Canvas 2D 저장용 Image 객체 사전 로드
+          var imgs = await Promise.all([
+            svgStringToImage(officialColorSvg),
+            svgStringToImage(officialWhiteSvg)
+          ]);
+          if (imgs[0]) officialColorImg = imgs[0];
+          if (imgs[1]) officialWhiteImg = imgs[1];
+        } catch (e) {
+          // 네트워크/파싱 오류 시 인라인 폴백 SVG 유지
+        } finally {
+          if (mountSvg && mountSvg.parentNode) {
+            mountSvg.parentNode.removeChild(mountSvg);
+          }
+        }
+      }
+
+      // =========================================================
+      // 9. 앱 초기화
+      // =========================================================
+      function init() {
+        // 1) 모든 이벤트 리스너를 최우선으로 바인딩
+        bindEvents();
+
+        // 2) 공유 링크(?d=...) 또는 localStorage 복원
+        var sharedParam = '';
+        try {
+          var params = new URLSearchParams(window.location.search);
+          sharedParam = params.get('d') || '';
+        } catch (e) {}
+
+        if (sharedParam) {
+          var decoded = decodeData(sharedParam);
+          if (decoded && typeof decoded === 'object') {
+            state = Object.assign({}, DEFAULTS, decoded);
+            syncInputsFromState();
+            renderCard();
+            setViewerMode(true);
+            tryUpgradeOfficialTriCircle();
+            return;
+          }
+        }
+
+        var saved = loadStorage();
+        if (saved) {
+          state = Object.assign({}, DEFAULTS, saved);
+        }
+
+        syncInputsFromState();
+        renderCard();
+        setViewerMode(false);
+
+        // 3) UI가 완전히 준비된 후 비동기로 공식 SVG 업그레이드 시도
+        tryUpgradeOfficialTriCircle();
+      }
+
+      init();
+    })();
+  </script>
+</body>
+</html>
+```
